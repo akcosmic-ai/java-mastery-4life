@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.2 Values versus references - Java Mastery Lab</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../index.html">Java Mastery Lab</a>
+    <nav>
+      <a href="../index.html">Dashboard</a>
+      <a href="../leetcode/index.html">LeetCode 100</a>
+      <a href="../method.html">The method</a>
+    </nav>
+  </header>
+  <div id="app"></div>
+</div>
+
+<script src="../assets/js/store.js"></script>
+<script src="../assets/js/srs.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/js/visualizer.js"></script>
+<script src="../assets/js/lesson.js"></script>
+<script src="../decks/module-01.js"></script>
+<script src="../traces/module-01.js"></script>
+<script>
+LAB.lesson.render({
+  id: '1.2',
+  module: '01',
+  title: 'Values versus references',
+  minutes: 20,
+  why: 'This is the lesson that explains "why did that object change when I never touched it". ' +
+       'In an access platform, where a list of roles or a user record gets handed through five ' +
+       'layers, accidentally sharing one object instead of copying it is a real and dangerous ' +
+       'bug class. It also explains NullPointerException, which is the next lesson but one.',
+
+  hook: {
+    intro: 'Predict both printed values before reading on. Most people get the first one right and the second one wrong.',
+    code:
+`int n = 5;
+addOne(n);                       // a method that returns n + 1
+System.out.println(n);
+
+Counter c = new Counter();       // starts at 0
+bumpTwice(c);                    // calls c.bump() twice, returns nothing
+System.out.println(c.getValue());`,
+    output:
+`5
+2`,
+    payoff: 'Two methods, both handed something, both look like they modify it. One cannot possibly ' +
+            'work and one does. Once you see why, a whole category of confusing behaviour stops being confusing.'
+  },
+
+  explain: {
+    paras: [
+      'A Java variable holds one of exactly two kinds of thing, and which one it is depends only on its type.',
+      'If the type is one of the eight primitive types, the variable holds the value itself, right there. int, long, double, boolean, char, byte, short and float. A variable holding 5 contains the 5.',
+      'If the type is anything else, a class, an array, a String, the variable holds a reference. A reference is an arrow pointing at an object that lives elsewhere, in an area called the heap. The variable does not contain the object. It contains the directions to it.',
+      'Now the rule for method calls, which is one sentence: Java always copies what you pass. Always, no exceptions.',
+      'Pass an int and the method gets a copy of the number. Scribbling on the copy cannot possibly affect yours. Pass an object and the method gets a copy of the arrow, and a copied arrow still points at the same single object. So the method cannot make your variable point somewhere else, but it absolutely can reach down the arrow and change the object you are both looking at.',
+      'That is the whole thing. Both halves of the hook follow from that one rule, and so does the aliasing bug you are about to find.'
+    ],
+    svg:
+      '<svg class="diagram" viewBox="0 0 620 210" role="img" aria-label="A stack frame holding an int directly and a reference pointing at an object in the heap">' +
+      '<style>.b{fill:var(--panel-2);stroke:var(--line)}.t{fill:var(--text);font:13px sans-serif}' +
+      '.s{fill:var(--muted);font:11px sans-serif}.m{fill:var(--text);font:12px ui-monospace,monospace}' +
+      '.a{stroke:var(--accent);stroke-width:2;fill:none}.dash{stroke:var(--line);stroke-dasharray:4 4}</style>' +
+      '<text class="s" x="10" y="18">CALL STACK (one frame per running method)</text>' +
+      '<rect class="b" x="10" y="26" width="250" height="120" rx="8"/>' +
+      '<text class="t" x="24" y="46">main frame</text>' +
+      '<rect class="b" x="24" y="56" width="220" height="32" rx="5"/>' +
+      '<text class="m" x="34" y="77">int n = 5</text>' +
+      '<text class="s" x="150" y="77">the 5 is IN here</text>' +
+      '<rect class="b" x="24" y="96" width="220" height="34" rx="5"/>' +
+      '<text class="m" x="34" y="118">Counter c = -&gt;</text>' +
+      '<text class="s" x="150" y="118">an arrow, not the object</text>' +
+      '<text class="s" x="360" y="18">HEAP (objects live here)</text>' +
+      '<rect class="b" x="360" y="80" width="240" height="66" rx="8"/>' +
+      '<text class="t" x="374" y="102">@1 Counter</text>' +
+      '<text class="m" x="374" y="124">value = 0</text>' +
+      '<path class="a" d="M240 113 C 300 113, 310 113, 356 113" marker-end="url(#ar2)"/>' +
+      '<line class="dash" x1="320" y1="8" x2="320" y2="200"/>' +
+      '<text class="s" x="10" y="172">Frame is thrown away when main returns.</text>' +
+      '<text class="s" x="10" y="190">n disappears with it.</text>' +
+      '<text class="s" x="360" y="172">Object survives as long as any arrow</text>' +
+      '<text class="s" x="360" y="190">still points at it.</text>' +
+      '<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">' +
+      '<path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/></marker></defs>' +
+      '</svg>',
+    terms: [
+      { t: 'primitive', d: 'one of the eight built-in value types: int, long, double, boolean, char, byte, short, float. Written in lower case. Holds its value directly.' },
+      { t: 'reference', d: 'an arrow to an object. Every non-primitive variable holds one of these, or holds null, which is an arrow pointing at nothing.' },
+      { t: 'the heap', d: 'the memory area where objects live. Shared across the whole program.' },
+      { t: 'stack frame', d: 'the scratch space for one method call, holding its parameters and locals. Discarded when the method returns.' },
+      { t: 'aliasing', d: 'two or more variables holding arrows to the same single object. Useful when intended, a bug when accidental.' },
+      { t: 'mutable', d: 'an object whose contents can be changed after it is created. Counter is mutable. String is not, which is why every String operation hands you a new one.' }
+    ]
+  },
+
+  worked: {
+    intro: 'Two methods, side by side. The comments are the lesson, so read them rather than skimming the code.',
+    solved: {
+      code:
+`static int addOne(int n) {
+    // n is OUR OWN COPY of the caller's number.
+    // Handing back a new value is the only way to communicate out.
+    return n + 1;
+}
+
+static void bumpTwice(Counter counter) {
+    // counter is OUR OWN COPY of the caller's arrow.
+    // Copying an arrow did not copy the object, so this reaches
+    // the caller's object and changes it. No return needed.
+    counter.bump();
+    counter.bump();
+}`,
+      notes: [
+        'addOne cannot change the caller\'s variable. Not "should not", cannot. Java gives you no syntax to reach back into a caller\'s frame.',
+        'bumpTwice returns void yet the caller definitely sees a change, because the change happened to the object in the heap rather than to any variable.',
+        'A method that takes an object can never make your variable point elsewhere. counter = new Counter() inside bumpTwice would only repoint the local copy of the arrow, and the caller would see nothing.',
+        'So the useful question about any method is not "does it return something" but "does it mutate what I gave it".'
+      ]
+    },
+    faded: {
+      intro: 'Fill in the three blanks. Blank 2 is the one worth thinking about.',
+      template:
+`static int addOne(int n) {
+    return n {{1}} 1;
+}
+
+static void bumpTwice(Counter counter) {
+    counter.{{2}}();
+    counter.{{2}}();
+}
+
+// And in the caller:
+Counter c = {{3}} Counter();
+bumpTwice(c);
+// c.getValue() is now 2`,
+      blanks: [
+        { answer: '+', hint: 'Add one to it, then return the result.' },
+        { answer: 'bump', hint: 'The method on Counter that adds one to its own value. Look back at Counter.java if you need to.' },
+        { answer: 'new', hint: 'The keyword that creates an object in the heap and hands you an arrow to it.' }
+      ]
+    }
+  },
+
+  visualize: {
+    intro: 'This is the most important trace in the module. Watch the two halves: in the first, a second n appears in a second frame. In the second, no second Counter ever appears. The highlighted line has just finished running.',
+    traceId: '1.2-refs'
+  },
+
+  doIt: {
+    file: 'code/01-java-foundations/src/main/java/lab/foundations/PassBy.java',
+    test: 'Lesson12PassByTest',
+    command: 'mvn -pl 01-java-foundations test -Dtest=Lesson12PassByTest',
+    exercise: 'Exercise 2',
+    intro: 'Write addOne and bumpTwice. The code is three lines total. The value is in the third test, intsAreCopied, which asserts that the caller\'s int did NOT change. Read that test before you write anything.',
+    hints: [
+      {
+        label: 'Hint 1: a nudge',
+        body: 'addOne is one line. bumpTwice is two lines. Neither needs an if. Read Counter.java first to see what methods it offers you.'
+      },
+      {
+        label: 'Hint 2: concrete',
+        body: 'For bumpTwice, you have a variable holding an arrow to a Counter. To run a method on the thing at the end of an arrow, write variable.method(). Do that twice.'
+      },
+      {
+        label: 'Hint 3: the thing to actually take away',
+        body: 'There is no version of addOne that makes the caller\'s int change. If you spent time trying, that time was well spent, because now the rule is yours rather than something you read.'
+      }
+    ],
+    note: 'Once it is green, try deliberately breaking it: inside bumpTwice, replace the two bump calls with counter = new Counter(). The test fails, and the reason it fails is the entire lesson.'
+  },
+
+  readcode: {
+    intro: 'Two files from something that looks like a provisioning service. It compiles cleanly and it runs without error. It is still wrong. This is the harder kind of bug, and the kind you will actually meet.',
+    files: [
+      {
+        name: 'RoleSet.java',
+        code:
+`public class RoleSet {
+
+    private String[] roles;
+
+    public RoleSet(String[] roles) {
+        this.roles = roles;
+    }
+
+    public void revokeFirst() {
+        roles[0] = "NONE";
+    }
+
+    public String[] getRoles() {
+        return roles;
+    }
+}`
+      },
+      {
+        name: 'Provisioner.java',
+        code:
+`public class Provisioner {
+
+    public void demo() {
+        String[] template = { "ADMIN", "USER" };
+
+        RoleSet forAkash = new RoleSet(template);
+        RoleSet forGuest = new RoleSet(template);
+
+        forAkash.revokeFirst();
+
+        System.out.println(forGuest.getRoles()[0]);
+        System.out.println(template[0]);
+    }
+}`
+      }
+    ],
+    tasks: [
+      {
+        q: 'PREDICT. What do the two println lines print? Commit to an answer before opening this.',
+        label: 'the real output',
+        a: 'Both print NONE. If you predicted ADMIN for either, you have just found your own gap, which is worth more than getting it right would have been. Nothing was copied anywhere in this program.'
+      },
+      {
+        q: 'MAP THE FLOW. How many String arrays exist in memory when demo runs? Count them.',
+        label: 'how many arrays exist',
+        a: 'Exactly one. The array literal on the first line created one array. Both constructor calls copied the ARROW to it, and stored that arrow in a field. So template, forAkash.roles and forGuest.roles are three variables all pointing at the same single array. Changing it through any one of them is visible through all three. That is aliasing.'
+      },
+      {
+        q: 'FIND THE BUG. Which line is wrong, why does neither javac nor the JVM complain, and how do you fix it?',
+        label: 'the bug and the fix',
+        a: 'The constructor line this.roles = roles is the bug. It stores the caller\'s array rather than taking its own copy, so the object never really owns its own data. Nobody complains because nothing is illegal: the types are right, no arrow points at nothing, no exception is possible. It is a design error, and only a test or a confused user will ever tell you. The fix is to copy the array on the way in, which is called a defensive copy. Note the contrast with lesson 1.1, where javac caught the bug for you. Here the compiler is no help at all, and that is exactly why reading code carefully is a skill worth building.',
+        code:
+`    public RoleSet(String[] roles) {
+        // Take our own copy, so nobody outside can reach in and change it.
+        this.roles = java.util.Arrays.copyOf(roles, roles.length);
+    }
+
+    public String[] getRoles() {
+        // And copy on the way out too, for the same reason in reverse.
+        return java.util.Arrays.copyOf(roles, roles.length);
+    }`
+      }
+    ]
+  },
+
+  recall: [
+    {
+      type: 'free',
+      q: 'Closed book: a variable declared as Counter c. What is physically stored in that variable, and where is the actual object?',
+      model: 'The variable stores a reference, an arrow. The object itself lives in the heap. The variable holds directions to it, not the thing.',
+      checklist: [
+        'You said the variable holds a reference or arrow, not the object.',
+        'You said the object lives in the heap.',
+        'You did not say the variable "is" the object.'
+      ],
+      card: '01-2-what-var-holds'
+    },
+    {
+      type: 'mc',
+      q: 'A method takes an int parameter and assigns a new value to it. What does the caller see afterwards?',
+      options: [
+        'The new value, because parameters are shared.',
+        'Nothing. The caller\'s variable is unchanged.',
+        'It depends on whether the int is a field or a local.',
+        'A compile error, since parameters cannot be assigned.'
+      ],
+      answer: 1,
+      why: 'The method received a copy of the number. Assigning to the parameter only changes the copy inside that frame, and the frame is thrown away on return. There is no syntax in Java that would let it do otherwise.',
+      card: '01-2-int-param'
+    },
+    {
+      type: 'predict',
+      q: 'What does this print? This is the aliasing bug in four lines.',
+      code:
+`int[] a = { 1, 2, 3 };
+int[] b = a;
+b[0] = 99;
+System.out.println(a[0]);`,
+      answer: '99',
+      why: 'int[] a is an ARRAY, which is an object, so a holds an arrow. b = a copied the arrow, not the array. One array, two arrows. Writing through b is writing to the same array a points at. The fact that the elements are primitives changes nothing: it is the array itself that is shared.'
+    },
+    {
+      type: 'mc',
+      q: 'A method takes a Counter and does counter = new Counter(); inside. What does the caller see?',
+      options: [
+        'The caller\'s variable now points at the new Counter.',
+        'The caller\'s original Counter has been reset to zero.',
+        'Nothing changes for the caller at all.',
+        'A NullPointerException.'
+      ],
+      answer: 2,
+      why: 'The method only repointed its own local copy of the arrow. The caller\'s arrow still points at the original object, which was never touched. A method can change the object you gave it, but it can never change where your variable points.',
+      card: '01-2-object-param'
+    },
+    {
+      type: 'free',
+      q: 'Where does a local int live, where does an object live, and what is the practical difference in how long each survives?',
+      model: 'The int lives inside the method\'s frame on the call stack and disappears the moment that method returns. The object lives in the heap and survives for as long as anything still holds a reference to it, which can be long after the method that created it has finished.',
+      checklist: [
+        'You put the local int in the frame or on the stack.',
+        'You put the object in the heap.',
+        'You tied the frame\'s lifetime to the method returning.',
+        'You tied the object\'s lifetime to something still referring to it.'
+      ],
+      card: '01-2-stack-heap'
+    }
+  ],
+
+  explainback: {
+    prompt: 'People say "Java is pass by value, always". But you just watched a method change an object that its caller could see. Explain, in your own words, why both of those statements are true at once. Four or five sentences.',
+    model: 'Java copies whatever you pass, and that is what pass by value means. For an int, the thing being copied is the number, so the method gets its own number and cannot affect yours. For an object, the thing being copied is the reference, the arrow. Copying an arrow gives you a second arrow to the same object, not a second object. So the method cannot change where your variable points, which is the pass-by-value part, but it can follow its copy of the arrow and change the shared object, which is the part that looks like pass by reference. The value being passed is the arrow itself.',
+    rubric: [
+      'Did you say the thing copied for an object is the reference, not the object?',
+      'Did you make clear that a method cannot repoint the caller\'s variable?',
+      'Did you make clear that a method CAN mutate the shared object?',
+      'Did you avoid saying "Java passes objects by reference", which is the common and wrong shorthand?',
+      'Would this explanation let someone predict the aliasing bug you just found?'
+    ]
+  },
+
+  cards: ['01-2-what-var-holds', '01-2-int-param', '01-2-object-param', '01-2-stack-heap'],
+
+  win: 'You can now predict whether a method can change what you handed it, and you can spot an accidental shared-object bug in code that compiles perfectly.',
+
+  nav: { prev: '01-1-how-code-runs.html', next: '01-3-control-flow.html' }
+});
+</script>
+</body>
+</html>

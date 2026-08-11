@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.3 Control flow and boundaries - Java Mastery Lab</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../index.html">Java Mastery Lab</a>
+    <nav>
+      <a href="../index.html">Dashboard</a>
+      <a href="../leetcode/index.html">LeetCode 100</a>
+      <a href="../method.html">The method</a>
+    </nav>
+  </header>
+  <div id="app"></div>
+</div>
+
+<script src="../assets/js/store.js"></script>
+<script src="../assets/js/srs.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/js/visualizer.js"></script>
+<script src="../assets/js/lesson.js"></script>
+<script src="../decks/module-01.js"></script>
+<script src="../traces/module-01.js"></script>
+<script>
+LAB.lesson.render({
+  id: '1.3',
+  module: '01',
+  title: 'Control flow and boundaries',
+  minutes: 18,
+  why: 'Account lockout, session timeout, retry limits and expiry windows are all this ' +
+       'lesson wearing a business hat. Nearly every rule bug in production is either a ' +
+       'boundary off by one, or an && that should have been an ||. Both live here.',
+
+  hook: {
+    intro: 'A lockout rule: 0 to 2 failed logins is OK, 3 to 4 is a warning, 5 or more is locked. Predict all four answers before reading on.',
+    code:
+`classify(2)   // ?
+classify(3)   // ?
+classify(5)   // ?
+classify(-1)  // ?`,
+    output:
+`"OK"
+"WARN"
+"LOCKED"
+throws IllegalArgumentException`,
+    payoff: 'You can probably write this with nested ifs. The lesson is how to write it so that ' +
+            'no branch has to repeat what an earlier branch already ruled out, because that is ' +
+            'what makes rule code readable six months later.'
+  },
+
+  explain: {
+    paras: [
+      'Control flow is the order statements actually run in. By default Java runs them top to bottom, and only four things bend that: if, loops, return, and throw.',
+      'The technique worth learning today is ordering. Put the checks in sequence and return from each one, and every later check gets to assume that all the earlier cases have already left the method.',
+      'Check n <= 2 and return, then check n <= 4 and return, and that second check cannot possibly be seeing anything below 3. So it needs no lower bound, and no &&. Fewer conditions means fewer places to be wrong.',
+      'A guard clause is the same idea aimed at bad input: reject it at the very top, then write the rest of the method as if the bad case does not exist. The alternative is wrapping your real logic in an if and indenting it, which pushes the interesting code to the right and hides it.',
+      'Then there are boundaries. "Expires after 15 minutes" is ambiguous in English and exact in code: minutesOld > 15 treats 15 as fine, while >= 15 expires it. One character. This is the single most common bug in rule code, so when you write a test, test the boundary rather than a comfortable value in the middle.',
+      'Finally, loops. The for-each form, for (String s : items), reads as "for each s in items" and is the right default whenever you do not need the index.'
+    ],
+    svg:
+      '<svg class="diagram" viewBox="0 0 620 200" role="img" aria-label="An ordered ladder of checks, each returning, so later checks need no lower bound">' +
+      '<style>.b{fill:var(--panel-2);stroke:var(--line)}.t{fill:var(--text);font:12px sans-serif}' +
+      '.m{fill:var(--text);font:12px ui-monospace,monospace}.s{fill:var(--muted);font:11px sans-serif}' +
+      '.a{stroke:var(--accent);stroke-width:2;fill:none}.g{stroke:var(--line);stroke-width:1.5;fill:none}</style>' +
+      '<rect class="b" x="10" y="10" width="230" height="34" rx="6"/>' +
+      '<text class="m" x="22" y="32">n &lt; 0 ?</text>' +
+      '<path class="a" d="M244 27 L340 27" marker-end="url(#ar3)"/>' +
+      '<text class="t" x="348" y="31">throw. Nothing below runs.</text>' +
+      '<path class="g" d="M125 44 L125 62"/>' +
+      '<rect class="b" x="10" y="62" width="230" height="34" rx="6"/>' +
+      '<text class="m" x="22" y="84">n &lt;= 2 ?</text>' +
+      '<path class="a" d="M244 79 L340 79" marker-end="url(#ar3)"/>' +
+      '<text class="t" x="348" y="83">return "OK"</text>' +
+      '<path class="g" d="M125 96 L125 114"/>' +
+      '<rect class="b" x="10" y="114" width="230" height="34" rx="6"/>' +
+      '<text class="m" x="22" y="136">n &lt;= 4 ?</text>' +
+      '<path class="a" d="M244 131 L340 131" marker-end="url(#ar3)"/>' +
+      '<text class="t" x="348" y="135">return "WARN"</text>' +
+      '<text class="s" x="348" y="150">cannot be under 3 by now</text>' +
+      '<path class="g" d="M125 148 L125 166"/>' +
+      '<rect class="b" x="10" y="166" width="230" height="30" rx="6"/>' +
+      '<text class="m" x="22" y="186">everything else</text>' +
+      '<path class="a" d="M244 181 L340 181" marker-end="url(#ar3)"/>' +
+      '<text class="t" x="348" y="185">return "LOCKED". No if needed.</text>' +
+      '<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">' +
+      '<path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/></marker></defs>' +
+      '</svg>',
+    terms: [
+      { t: 'control flow', d: 'the order statements actually execute in.' },
+      { t: 'guard clause', d: 'an if at the top of a method that rejects bad input and returns or throws at once, so the rest of the method can assume good input.' },
+      { t: 'boundary', d: 'the exact value where behaviour flips. 15 versus 16 in an expiry rule. Test these, not the middle.' },
+      { t: 'short-circuit', d: 'with &&, if the left side is false Java never evaluates the right side. With ||, if the left is true it never evaluates the right. This is how you safely write x != null && x.isEmpty().' },
+      { t: 'for-each loop', d: 'for (String s : items) runs the body once per element. Use it whenever you do not need the index.' },
+      { t: 'throw', d: 'abandon the method and hand an error object to the caller. IllegalArgumentException is the conventional one for "you gave me nonsense".' },
+      { t: 'Yoda condition', d: 'putting the literal first, as in "FAIL".equals(x), so a null x returns false instead of throwing.' }
+    ]
+  },
+
+  worked: {
+    intro: 'The lockout rule, written the ordered way. Notice how short each condition is.',
+    solved: {
+      code:
+`static String classify(int failedAttempts) {
+    // Guard clause. Bad input never reaches the real logic.
+    if (failedAttempts < 0) {
+        throw new IllegalArgumentException("failedAttempts must not be negative");
+    }
+
+    // Increasing order, each one returning. So each condition
+    // only has to state its own UPPER edge.
+    if (failedAttempts <= 2) {
+        return "OK";
+    }
+    if (failedAttempts <= 4) {
+        return "WARN";
+    }
+    return "LOCKED";
+}`,
+      notes: [
+        'No else anywhere. Once a branch returns, the code below it is unreachable for that input, so else adds nothing but indentation.',
+        'No && anywhere. The ordering does that work. If you catch yourself writing failedAttempts >= 3 && failedAttempts <= 4, you are re-checking something an earlier return already handled.',
+        'The last line needs no condition at all. Everything that gets there is 5 or more by elimination.',
+        'The guard throws rather than returning a sentinel like "UNKNOWN", because a negative count is a caller bug, and quietly returning something would hide it.'
+      ]
+    },
+    faded: {
+      intro: 'Now the loop version: count how many entries equal "FAIL". Four blanks.',
+      template:
+`static int countFailures(String[] outcomes) {
+    if (outcomes {{1}} null) {
+        return 0;
+    }
+
+    int count = 0;
+    for (String outcome {{2}} outcomes) {
+        if ({{3}}.equals(outcome)) {
+            count{{4}};
+        }
+    }
+    return count;
+}`,
+      blanks: [
+        { answer: '==', hint: 'Comparing against null is the one place where == is exactly right, because there is only one null.' },
+        { answer: ':', hint: 'The for-each separator. Reads as "for each outcome IN outcomes".' },
+        { answer: '"FAIL"', hint: 'Put the literal on the left, so a null entry returns false instead of throwing. Include the quotes.' },
+        { answer: '++', hint: 'Add one. count++ is shorthand for count = count + 1.' }
+      ]
+    }
+  },
+
+  visualize: {
+    intro: 'classify(4), one branch at a time. Watch step 4 in particular: the condition that runs is only <= 4, with no lower bound anywhere. The highlighted line has just finished running.',
+    traceId: '1.3-classify'
+  },
+
+  doIt: {
+    file: 'code/01-java-foundations/src/main/java/lab/foundations/AccessDecision.java',
+    test: 'Lesson13AccessDecisionTest',
+    command: 'mvn -pl 01-java-foundations test -Dtest=Lesson13AccessDecisionTest',
+    exercise: 'Exercise 3',
+    intro: 'Write classify and countFailures. Open the test first and notice that it asserts 2, 3, 4 and 5 separately. That is not padding, it is a deliberate hunt for off-by-one errors at each boundary.',
+    hints: [
+      {
+        label: 'Hint 1: a nudge',
+        body: 'Guard first, then the ranges in increasing order, each with a return. For countFailures you need a counter starting at 0, a for-each loop, and a comparison. Decide what null should mean before you start.'
+      },
+      {
+        label: 'Hint 2: concrete',
+        body: 'The exception message has to match exactly, because the test compares it: "failedAttempts must not be negative".',
+        code:
+`if (failedAttempts < 0) {
+    throw new IllegalArgumentException("failedAttempts must not be negative");
+}
+if (failedAttempts <= 2) {
+    return "OK";
+}
+// two more lines`
+      },
+      {
+        label: 'Hint 3: the last step',
+        body: 'After <= 2 returns OK, the next check is <= 4 returning WARN, and then a bare return "LOCKED" with no if. For countFailures, put if (outcomes == null) return 0; as the very first line, and use "FAIL".equals(outcome) rather than the other way round.'
+      }
+    ],
+    note: 'When it is green, deliberately change <= 2 to < 2 and rerun. Exactly one test fails and it tells you which boundary. That is what a well-aimed test buys you.'
+  },
+
+  readcode: {
+    intro: 'Session timeout logic across two files. It compiles, it runs, and it has let people stay logged in for days. Predict first.',
+    files: [
+      {
+        name: 'SessionPolicy.java',
+        code:
+`public class SessionPolicy {
+
+    /** A session stays active while the user is logged in AND has been idle under 30 minutes. */
+    public boolean isActive(int minutesIdle, boolean loggedIn) {
+        if (loggedIn || minutesIdle < 30) {
+            return true;
+        }
+        return false;
+    }
+}`
+      },
+      {
+        name: 'SessionGuard.java',
+        code:
+`public class SessionGuard {
+
+    private final SessionPolicy policy = new SessionPolicy();
+
+    public String check(String user, int minutesIdle, boolean loggedIn) {
+        if (policy.isActive(minutesIdle, loggedIn)) {
+            return user + ": still active";
+        }
+        return user + ": timed out";
+    }
+}`
+      }
+    ],
+    tasks: [
+      {
+        q: 'PREDICT. What does check("akash", 120, true) return? And check("akash", 5, false)?',
+        label: 'the real output',
+        a: 'check("akash", 120, true) returns "akash: still active", even though the user has been idle for two hours. check("akash", 5, false) also returns "akash: still active", even though they are not logged in. Both are wrong. The method returns true for almost everything.'
+      },
+      {
+        q: 'MAP THE FLOW, and separately: read the doc comment on isActive and compare it word by word with the code. What is the mismatch?',
+        label: 'the flow, and the mismatch',
+        a: 'Flow: something calls SessionGuard.check, which calls SessionPolicy.isActive on the policy field, gets a boolean back, and turns it into one of two messages. Two files, one call out, one value back. The mismatch: the comment says AND, and the code says ||, which is OR. The comment is the specification and the code disagrees with it. When a comment and the code disagree, one of them is a bug, and reading them against each other is one of the highest-yield habits in code review.'
+      },
+      {
+        q: 'FIND THE BUG and fix it. Then simplify what is left.',
+        label: 'the fix, plus the simplification',
+        a: 'The bug is || where the rule requires &&. With ||, being logged in alone is enough, so idle time is ignored entirely. Change it to &&. Once fixed, notice that the if/return true/return false wrapper adds nothing: the condition IS the boolean you want to return, so return it directly. Boundary check worth doing while you are here: minutesIdle < 30 means exactly 30 minutes idle counts as timed out. Whether that is correct is a question for whoever wrote the rule, and it is exactly the kind of question worth asking out loud rather than guessing at.',
+        code:
+`    public boolean isActive(int minutesIdle, boolean loggedIn) {
+        return loggedIn && minutesIdle < 30;
+    }`
+      }
+    ]
+  },
+
+  recall: [
+    {
+      type: 'free',
+      q: 'Closed book: what is a guard clause, and what does it buy you in the lines below it?',
+      model: 'An if at the top of a method that rejects bad input and immediately returns or throws. What it buys you is the right to assume, in every line after it, that the bad case no longer exists. That keeps the real logic flat instead of nested inside an if.',
+      checklist: [
+        'You said it is at the top of the method.',
+        'You said it returns or throws immediately.',
+        'You named the benefit: later code can assume the bad case is gone.',
+        'You mentioned avoiding nesting or indentation.'
+      ],
+      card: '01-3-guard'
+    },
+    {
+      type: 'mc',
+      q: 'A request expires AFTER 15 minutes, and 15 minutes exactly should still count as fresh. Which condition is right?',
+      options: [
+        'minutesOld >= 15',
+        'minutesOld > 15',
+        'minutesOld > 14',
+        'minutesOld != 15'
+      ],
+      answer: 1,
+      why: '15 must be fresh, so 15 must NOT satisfy the expired condition. Only > 15 excludes 15 while including 16. The third option is arithmetically the same for whole numbers but says something different about intent, and intent is what the next person reads. This one character is the most common bug in expiry code.'
+    },
+    {
+      type: 'predict',
+      q: 'What does this print? The second line is the interesting one.',
+      code:
+`String role = null;
+if (role != null && role.equals("ADMIN")) {
+    System.out.println("admin");
+} else {
+    System.out.println("not admin");
+}`,
+      answer: 'not admin',
+      why: 'It prints rather than throwing, because && short-circuits. role != null is false, so Java never evaluates role.equals("ADMIN") and never dereferences the null. Swap the two halves around and this same code throws NullPointerException. Order inside a condition is not cosmetic.',
+      card: '01-3-yoda'
+    },
+    {
+      type: 'mc',
+      q: 'Why does classifying 0-2, 3-4, 5+ with ordered ifs need no && anywhere?',
+      options: [
+        'Because && is slower than a second if.',
+        'Because each check returns, so later checks cannot see the earlier ranges.',
+        'Because Java evaluates ifs in reverse order.',
+        'It does need &&. The version without it is a bug.'
+      ],
+      answer: 1,
+      why: 'return leaves the method immediately. By the time control reaches the <= 4 check, every value 2 and below has already returned "OK", so the only values still alive are 3 and above. The ordering does the work an && would otherwise do, and every condition you do not write is a condition you cannot get wrong.',
+      card: '01-3-ordered-ifs'
+    },
+    {
+      type: 'free',
+      q: 'What does return do to the rest of the method, and why does that mean you rarely need else?',
+      model: 'return abandons the method immediately, hands back the value, and the frame is discarded. Nothing after it in that method runs. So if the if branch returns, everything below it is already the else case, and writing an explicit else only adds indentation without adding meaning.',
+      checklist: [
+        'You said return leaves the method at once.',
+        'You said nothing after it in that method runs.',
+        'You connected that to else being redundant after a returning if.'
+      ],
+      card: '01-3-return'
+    }
+  ],
+
+  explainback: {
+    prompt: 'A teammate has written a lockout rule as three nested ifs, each with an && to pin both ends of its range. It works. Explain why you would still rewrite it as an ordered ladder of returning ifs, and be concrete about the risk their version carries.',
+    model: 'Their version works, so this is about the next change rather than about today. Each nested if with an && states both a lower and an upper bound, which means the same boundary number is written down twice across the method. When the rule changes from 5 to 4, you have to find and update every copy, and missing one produces a gap or an overlap that no compiler will catch. The ordered version states each boundary exactly once, because every earlier check has already returned, so the ranges cannot overlap by construction. It also nests nothing, so the whole rule reads top to bottom as a list rather than as a shape you have to hold in your head.',
+    rubric: [
+      'Did you accept that their version is correct today rather than calling it broken?',
+      'Did you name the real risk, which is duplicated boundary values drifting apart on the next edit?',
+      'Did you say the ordered version makes overlaps structurally impossible rather than just tidier?',
+      'Did you mention readability or nesting as a secondary point, not the main one?',
+      'Would a teammate reading this feel corrected rather than told off?'
+    ]
+  },
+
+  cards: ['01-3-guard', '01-3-ordered-ifs', '01-3-yoda', '01-3-return'],
+
+  win: 'You can now write a rule with no duplicated boundaries, and you can spot the && versus || bug that let a two-hour-idle session stay logged in.',
+
+  nav: { prev: '01-2-values-and-references.html', next: '01-4-call-stack.html' }
+});
+</script>
+</body>
+</html>

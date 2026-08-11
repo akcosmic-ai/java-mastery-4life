@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.1 How code actually runs - Java Mastery Lab</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../index.html">Java Mastery Lab</a>
+    <nav>
+      <a href="../index.html">Dashboard</a>
+      <a href="../leetcode/index.html">LeetCode 100</a>
+      <a href="../method.html">The method</a>
+    </nav>
+  </header>
+  <div id="app"></div>
+</div>
+
+<script src="../assets/js/store.js"></script>
+<script src="../assets/js/srs.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/js/visualizer.js"></script>
+<script src="../assets/js/lesson.js"></script>
+<script src="../decks/module-01.js"></script>
+<script src="../traces/module-01.js"></script>
+<script>
+LAB.lesson.render({
+  id: '1.1',
+  module: '01',
+  title: 'How code actually runs',
+  minutes: 15,
+  why: 'Every production stack trace, every "works on my machine", and every ' +
+       'ClassNotFoundException you have ever seen comes from the gap between compiling ' +
+       'and running. Knowing exactly where that boundary sits is what lets you tell ' +
+       'the difference between a build problem and a runtime problem in about five seconds.',
+
+  hook: {
+    intro: 'Before you read anything else, predict what these two lines print. Say it out loud, then check.',
+    code:
+`String who = "Akash";
+int year = 2026;
+System.out.println("Hello, " + who + "!");
+System.out.println(year + 1);`,
+    output:
+`Hello, Akash!
+2027`,
+    payoff: 'The interesting part is not the output. It is that the same + symbol did two ' +
+            'completely different jobs, and that something had already checked and translated ' +
+            'this whole file before a single line of it ran.'
+  },
+
+  explain: {
+    paras: [
+      'Java takes two steps to run, not one. That single fact explains most of the confusing tooling around it.',
+      'Step one is compiling. A program called javac reads your .java text file, checks it for mistakes, and writes out a .class file containing bytecode. Bytecode is not machine code for your processor. It is instructions for an imaginary computer.',
+      'Step two is running. The JVM, that imaginary computer made real, reads the bytecode and turns it into actual machine instructions as it goes. This is why one .class file runs unchanged on Windows, Linux and a Mac: the platform-specific part is the JVM, and someone else already wrote that for each platform.',
+      'The practical consequence is that Java errors arrive at two different times. Misspell a variable name and javac refuses to produce a .class file at all, so nothing runs. Divide by zero and javac is perfectly happy, because whether it happens depends on a value that only exists once the program is running.',
+      'Learning which category an error belongs to is most of debugging. Compile errors are about what you wrote. Runtime errors are about what happened.'
+    ],
+    svg:
+      '<svg class="diagram" viewBox="0 0 620 150" role="img" aria-label="Source code goes through javac to bytecode, then the JVM runs it">' +
+      '<style>.b{fill:var(--panel-2);stroke:var(--line)}.t{fill:var(--text);font:13px sans-serif}' +
+      '.s{fill:var(--muted);font:11px sans-serif}.a{stroke:var(--accent);stroke-width:2;fill:none}</style>' +
+      '<rect class="b" x="4" y="30" width="120" height="52" rx="8"/>' +
+      '<text class="t" x="18" y="53">Greeter.java</text><text class="s" x="18" y="70">text you wrote</text>' +
+      '<path class="a" d="M128 56 L176 56" marker-end="url(#ar)"/>' +
+      '<text class="s" x="130" y="46">javac</text>' +
+      '<rect class="b" x="180" y="30" width="130" height="52" rx="8"/>' +
+      '<text class="t" x="194" y="53">Greeter.class</text><text class="s" x="194" y="70">bytecode</text>' +
+      '<path class="a" d="M314 56 L362 56" marker-end="url(#ar)"/>' +
+      '<text class="s" x="316" y="46">java</text>' +
+      '<rect class="b" x="366" y="30" width="110" height="52" rx="8"/>' +
+      '<text class="t" x="380" y="53">the JVM</text><text class="s" x="380" y="70">runs it</text>' +
+      '<path class="a" d="M480 56 L528 56" marker-end="url(#ar)"/>' +
+      '<rect class="b" x="532" y="30" width="84" height="52" rx="8"/>' +
+      '<text class="t" x="546" y="60">output</text>' +
+      '<text class="s" x="10" y="112">Errors caught HERE are compile-time:</text>' +
+      '<text class="s" x="10" y="128">typos, wrong types, missing return.</text>' +
+      '<text class="s" x="330" y="112">Errors caught HERE are runtime:</text>' +
+      '<text class="s" x="330" y="128">null, divide by zero, missing file.</text>' +
+      '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">' +
+      '<path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/></marker></defs>' +
+      '</svg>',
+    terms: [
+      { t: 'source code', d: 'the .java text file you type. Only humans and javac read it.' },
+      { t: 'javac', d: 'the compiler. Reads .java, checks it, writes .class. Ships inside the JDK.' },
+      { t: 'bytecode', d: 'the contents of a .class file. Instructions for the JVM, not for your CPU.' },
+      { t: 'JVM', d: 'Java Virtual Machine. The program that reads bytecode and actually runs it.' },
+      { t: 'compile time', d: 'while javac is checking. Nothing of yours is running yet.' },
+      { t: 'run time', d: 'while the JVM is executing. Real values exist now, so real accidents can happen.' },
+      { t: 'JDK versus JRE', d: 'the JDK contains javac plus a JVM, so you can build and run. A JRE has only the JVM, so it can run but not build. You installed a JDK.' },
+      { t: 'Maven', d: 'the tool that calls javac for you in the right order with the right libraries, so you never type a classpath by hand.' }
+    ]
+  },
+
+  worked: {
+    intro: 'Here is the smallest complete Java program that does something. Read it. Do not type it yet.',
+    solved: {
+      code:
+`public class Demo {                                  // 1
+    public static void main(String[] args) {         // 2
+        String user = "akash";                       // 3
+        System.out.println("checking " + user);      // 4
+    }
+}`,
+      notes: [
+        'Line 1: a class is just a named box for code. The file must be called Demo.java to match.',
+        'Line 2: this exact signature is what the JVM hunts for. public means anyone can call it, static means no object is needed to call it, void means it hands nothing back, and String[] args is the command line arguments.',
+        'Line 3: String with a capital S, because it is a type name. Text always sits in double quotes.',
+        'Line 4: System.out.println means "on the System object, take its out field, and call println on it". The dots are just "reach inside".'
+      ]
+    },
+    faded: {
+      intro: 'Same program, three pieces removed. Fill them in from memory, then check. This is much easier than writing it from nothing and much harder than reading it, which is exactly where the learning is.',
+      template:
+`public class Demo {
+    {{1}} static void {{2}}(String[] args) {
+        System.out.{{3}}("checking access");
+    }
+}`,
+      blanks: [
+        { answer: 'public', hint: 'The JVM has to be allowed to call it from outside your class.' },
+        { answer: 'main', hint: 'The one method name the JVM goes looking for.' },
+        { answer: 'println', hint: 'Print a line. The ln on the end is what adds the newline. println, not printLn.' }
+      ]
+    }
+  },
+
+  visualize: {
+    intro: 'Step through it. In every trace on this site, THE HIGHLIGHTED LINE HAS JUST FINISHED RUNNING, and the panels show the state right after it. Compiling already happened before step 1.',
+    traceId: '1.1-hello'
+  },
+
+  doIt: {
+    file: 'code/01-java-foundations/src/main/java/lab/foundations/Greeter.java',
+    test: 'Lesson11GreeterTest',
+    command: 'mvn -pl 01-java-foundations test -Dtest=Lesson11GreeterTest',
+    exercise: 'Exercise 1',
+    intro: 'Make greet return "Hello, Akash!" for "Akash", and "Hello, stranger!" when the name is empty or null. Run the command first, before writing anything, so you see what red looks like and read the failure message.',
+    hints: [
+      {
+        label: 'Hint 1: a nudge',
+        body: 'Two jobs, in order. First decide whether the name is usable. Then build the text. Joining text uses +, so "Hello, " + "Akash" gives "Hello, Akash".'
+      },
+      {
+        label: 'Hint 2: the shape',
+        body: 'Check for the missing name first and return early. Then build the normal answer. Missing means name == null, empty means name.isEmpty().',
+        code:
+`if (/* name is missing or empty */) {
+    return "Hello, stranger!";
+}
+return "Hello, " + name + "!";`
+      },
+      {
+        label: 'Hint 3: the last step',
+        body: 'The condition is name == null || name.isEmpty(). || means OR, and it short-circuits: if the left side is already true, Java never evaluates the right side. That is what stops a null name from exploding on isEmpty(). Swap the two around and the method breaks.'
+      }
+    ],
+    note: 'When it goes green, you have closed the full loop for the first time: edit, compile, run, verified. Every other exercise in this repo is that same loop with harder code in the middle.'
+  },
+
+  readcode: {
+    intro: 'Two files. One of them does not compile. Work through the three questions in order, and write your answers down before you open anything.',
+    files: [
+      {
+        name: 'Notifier.java',
+        code:
+`public class Notifier {
+
+    private final Formatter formatter = new Formatter();
+
+    public String buildFor(String user) {
+        String body = formatter.format(user);
+        return "SUBJECT: access granted / " + body;
+    }
+}`
+      },
+      {
+        name: 'Formatter.java',
+        code:
+`public class Formatter {
+
+    public String format(String user) {
+        if (user != null) {
+            return "Hello, " + user + "!";
+        }
+    }
+}`
+      }
+    ],
+    tasks: [
+      {
+        q: 'PREDICT. Assuming it ran, what would new Notifier().buildFor("akash") produce?',
+        label: 'what it would have printed',
+        a: 'SUBJECT: access granted / Hello, akash! That part of your reading was correct. The trap is the word "assuming", because it never gets the chance to run.'
+      },
+      {
+        q: 'MAP THE FLOW. Which method calls which, across the two files? Draw the arrows.',
+        label: 'the call flow',
+        a: 'Something calls Notifier.buildFor. buildFor calls Formatter.format, using the formatter field that was created when the Notifier object was created. format returns a String to buildFor, which glues its own prefix on the front and returns that. Two files, two methods, one arrow out and one value back. Getting used to drawing this is the single most transferable habit in this module.'
+      },
+      {
+        q: 'FIND THE BUG, and say who catches it: javac or the JVM?',
+        label: 'the bug, and who catches it',
+        a: 'Formatter.format promises to return a String, but when user is null it falls off the end of the method without returning anything. javac catches this and refuses to compile, with the message "missing return statement". This is a compile-time error, so the JVM never even sees the file. That is the boundary from the diagram, in the wild. The fix is to decide what a null user should mean and return that, exactly like you just did in Greeter.',
+        code:
+`    public String format(String user) {
+        if (user == null) {
+            return "Hello, stranger!";
+        }
+        return "Hello, " + user + "!";
+    }`
+      }
+    ]
+  },
+
+  recall: [
+    {
+      type: 'free',
+      q: 'Closed book: what are the two steps between saving a .java file and seeing output, and what is produced in between?',
+      model: 'javac compiles the .java source into a .class file containing bytecode. Then the JVM reads that bytecode and executes it, translating to real machine instructions as it goes.',
+      checklist: [
+        'You named javac as the compiler.',
+        'You said the middle artefact is bytecode in a .class file.',
+        'You said bytecode is NOT machine code.',
+        'You named the JVM as the thing that runs it.'
+      ],
+      card: '01-1-bytecode'
+    },
+    {
+      type: 'mc',
+      q: 'You misspell a variable name. When do you find out?',
+      options: [
+        'At compile time. javac refuses to produce a .class file.',
+        'At run time, when that line is reached.',
+        'Never. Java figures out what you meant.',
+        'Only if a test covers that line.'
+      ],
+      answer: 0,
+      why: 'javac checks every name and type before writing any bytecode, so nothing runs at all. This is the big difference from a language like Python, where a typo on a line that never executes will never bother you.',
+      card: '01-1-compile-vs-run'
+    },
+    {
+      type: 'predict',
+      q: 'What does this print? Watch the + carefully, it does not do the same job on both lines.',
+      code:
+`int a = 2;
+int b = 3;
+System.out.println(a + b);
+System.out.println("" + a + b);`,
+      answer:
+`5
+23`,
+      why: 'On line 3 both sides are numbers, so + is addition: 5. On line 4 the leftmost thing is a String, so + becomes "join text", and it works left to right: "" + 2 gives "2", then "2" + 3 gives "23". The types decide what the symbol means, and this exact confusion produces real bugs in logging code.'
+    },
+    {
+      type: 'mc',
+      q: 'Which of these is the signature the JVM looks for to start a program?',
+      options: [
+        'public void main(String args)',
+        'public static void main(String[] args)',
+        'static public main(String[] args)',
+        'public static main(String args[])'
+      ],
+      answer: 1,
+      why: 'It has to be public, static, return void, be named main, and take a String array. The third option has no return type, and the first and fourth take a single String rather than an array. Miss any part and the JVM reports that it cannot find a main method.',
+      card: '01-1-main'
+    },
+    {
+      type: 'free',
+      q: 'Why can the same .class file run on Windows, Linux and a Mac without being recompiled?',
+      model: 'Because the .class file contains bytecode aimed at the JVM rather than at any real processor. Each platform has its own JVM, written by someone else, and that JVM does the platform-specific translation. The portable part is the bytecode, and the non-portable part is the JVM.',
+      checklist: [
+        'You said the .class file targets the JVM, not the CPU.',
+        'You said each platform has its own JVM.',
+        'You put the platform-specific work inside the JVM rather than in your file.'
+      ],
+      card: '01-1-jvm'
+    }
+  ],
+
+  explainback: {
+    prompt: 'Type an explanation for a colleague who writes Python but has never touched Java. They ask: "I saved the file, so why do I need to build it? Why is there a build step at all?" Aim for four or five sentences.',
+    model: 'In Java, saving the file is not enough because the thing that runs your program cannot read your file. First javac translates your source into bytecode, which is a compact set of instructions for a fake computer called the JVM. Then the JVM runs that bytecode, translating it into real instructions for whatever machine it is on. The build step is where the language checks your work: names, types, missing returns, all caught before anything executes. You pay a few seconds up front and you get whole categories of error found before your code ever touches a user.',
+    rubric: [
+      'Did you mention that two separate steps exist?',
+      'Did you name what sits in the middle, bytecode, and say it is not machine code?',
+      'Did you explain the benefit rather than just the mechanism, either portability or catching errors early?',
+      'Did you avoid using a term you did not define, such as JIT or classpath?',
+      'Would your explanation actually satisfy someone whose language has no build step?'
+    ]
+  },
+
+  cards: ['01-1-bytecode', '01-1-jvm', '01-1-main', '01-1-compile-vs-run'],
+
+  win: 'You can now explain what javac produces, what the JVM does with it, and which errors get caught at which stage.',
+
+  nav: { next: '01-2-values-and-references.html' }
+});
+</script>
+</body>
+</html>

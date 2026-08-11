@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.6 null, == and .equals - Java Mastery Lab</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../index.html">Java Mastery Lab</a>
+    <nav>
+      <a href="../index.html">Dashboard</a>
+      <a href="../leetcode/index.html">LeetCode 100</a>
+      <a href="../method.html">The method</a>
+    </nav>
+  </header>
+  <div id="app"></div>
+</div>
+
+<script src="../assets/js/store.js"></script>
+<script src="../assets/js/srs.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/js/visualizer.js"></script>
+<script src="../assets/js/lesson.js"></script>
+<script src="../decks/module-01.js"></script>
+<script src="../traces/module-01.js"></script>
+<script>
+LAB.lesson.render({
+  id: '1.6',
+  module: '01',
+  title: 'null, == and .equals',
+  minutes: 25,
+  why: 'NullPointerException is the single most common production failure in Java systems, ' +
+       'and comparing text with == is the bug that produces the worst kind of incident: one ' +
+       'that works for most users and fails for a few, with no pattern anyone can see. ' +
+       'This lesson is the one with the most direct payoff at your job, which is why it is longest.',
+
+  hook: {
+    intro: 'Two Strings holding exactly the same five characters. Predict both lines. This one catches almost everybody.',
+    code:
+`String fromColumn = "ADMIN,USER".split(",")[0];   // built at runtime
+String literal    = "ADMIN";                      // written in the source
+
+System.out.println(fromColumn == literal);
+System.out.println(literal.equals(fromColumn));`,
+    output:
+`false
+true`,
+    payoff: 'Identical contents. Two different answers, from two operators people treat as ' +
+            'interchangeable. And the truly nasty part: change the data slightly and the first ' +
+            'line starts printing true, which is how this bug hides in production for months.'
+  },
+
+  explain: {
+    paras: [
+      'Two separate ideas share this lesson because they are two faces of the same thing: a variable holds an arrow, not an object.',
+      'First, null. null is an arrow pointing at nothing. It is a perfectly legal value for any non-primitive variable. A NullPointerException, an NPE, means exactly one thing: you followed an arrow that pointed at nothing. Nothing more mysterious than that.',
+      'The fix for an NPE is never to wrap it in a try/catch. The fix is to decide, on purpose, what the missing value should mean here. Sometimes it means use a default. Sometimes it means reject the input. Sometimes it means the answer is empty. Write that decision down as code and the exception has nowhere left to happen.',
+      'Second, comparison. For objects, == compares the arrows: are these two pointing at the same object? .equals compares the contents: do these two objects hold the same data? For text you almost always mean the second, and the first is what causes the incident.',
+      'Here is why it is intermittent. Java keeps text written directly in your source in a shared pool, so every "ADMIN" literal anywhere in your program is the same single object. That makes == on two literals accidentally work. But a String built at runtime, by splitting, reading a database column, or parsing JSON, is a brand new object, so == against a literal is false even though the characters match.',
+      'Worse, verified on JDK 11: "ADMIN,USER".split(",") has to cut the text so it allocates new Strings and == fails, while "USER".split(",") finds nothing to cut, takes a shortcut, and hands back the original pooled object so == succeeds. Same buggy line of code. One user is denied and another is fine. Never use == on text. Not as a shortcut, not "just here", not when you are sure.',
+      'One exception, and it is the only one: comparing against null. There is exactly one null, so x == null is not just allowed, it is the correct way to write it.'
+    ],
+    svg:
+      '<svg class="diagram" viewBox="0 0 620 220" role="img" aria-label="Two String objects with identical contents, showing why == is false and equals is true">' +
+      '<style>.b{fill:var(--panel-2);stroke:var(--line)}.t{fill:var(--text);font:12px sans-serif}' +
+      '.m{fill:var(--text);font:11px ui-monospace,monospace}.s{fill:var(--muted);font:11px sans-serif}' +
+      '.a{stroke:var(--accent);stroke-width:2;fill:none}.r{stroke:var(--red);stroke-width:2;fill:none}' +
+      '.g{stroke:var(--green);stroke-width:2;fill:none}</style>' +
+      '<rect class="b" x="10" y="30" width="170" height="30" rx="5"/>' +
+      '<text class="m" x="20" y="50">fromColumn</text>' +
+      '<rect class="b" x="10" y="150" width="170" height="30" rx="5"/>' +
+      '<text class="m" x="20" y="170">literal</text>' +
+      '<path class="a" d="M184 45 L 296 60" marker-end="url(#ar6)"/>' +
+      '<path class="a" d="M184 165 L 296 150" marker-end="url(#ar6)"/>' +
+      '<rect class="b" x="300" y="42" width="230" height="46" rx="8"/>' +
+      '<text class="t" x="314" y="60">@3 String</text>' +
+      '<text class="m" x="314" y="78">"ADMIN"  (new, from split)</text>' +
+      '<rect class="b" x="300" y="126" width="230" height="46" rx="8"/>' +
+      '<text class="t" x="314" y="144">@5 String</text>' +
+      '<text class="m" x="314" y="162">"ADMIN"  (pooled literal)</text>' +
+      '<path class="r" d="M540 65 C 578 65, 578 149, 540 149"/>' +
+      '<text class="s" x="548" y="100">== asks</text>' +
+      '<text class="s" x="548" y="116">is @3 the</text>' +
+      '<text class="s" x="548" y="132">same as @5?</text>' +
+      '<text class="s" x="548" y="82">FALSE</text>' +
+      '<text class="s" x="300" y="200">.equals looks INSIDE both boxes: "ADMIN" versus "ADMIN". TRUE.</text>' +
+      '<text class="s" x="10" y="200">Two arrows, two objects, identical contents.</text>' +
+      '<defs><marker id="ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">' +
+      '<path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/></marker></defs>' +
+      '</svg>',
+    terms: [
+      { t: 'null', d: 'an arrow pointing at nothing. A legal value for any reference variable.' },
+      { t: 'NullPointerException, NPE', d: 'thrown when you follow an arrow that points at nothing, for example calling a method on null.' },
+      { t: 'dereference', d: 'following an arrow to get at the object. The dot in x.length() is a dereference.' },
+      { t: '==', d: 'for objects, asks whether two arrows point at the same object. For primitives it compares values, which is why it is fine for ints.' },
+      { t: '.equals', d: 'a method that asks whether two objects have the same contents. What it means is decided by the class.' },
+      { t: 'the String pool', d: 'a shared cache where Java keeps text written literally in your source, so identical literals are the same object. The reason == sometimes works by accident.' },
+      { t: 'immutable', d: 'cannot be changed after creation. String is immutable, which is why every String method returns a new one rather than editing in place.' },
+      { t: 'Yoda condition', d: '"ADMIN".equals(x) rather than x.equals("ADMIN"), so a null x returns false instead of throwing.' }
+    ]
+  },
+
+  worked: {
+    intro: 'Two null-handling decisions, written out. Notice that neither uses try/catch, and that both make the dangerous line provably safe rather than defended.',
+    solved: {
+      code:
+`// Decision: for this method, missing text means zero characters.
+public static int lengthOf(String text) {
+    if (text == null) {
+        return 0;
+    }
+    return text.length();          // provably safe by here
+}
+
+// Decision: for this method, two missing values match each other.
+public static boolean sameIgnoringCase(String a, String b) {
+    if (a == null && b == null) {
+        return true;               // both absent, so they agree
+    }
+    if (a == null || b == null) {
+        return false;              // exactly one absent, cannot agree
+    }
+    return a.equalsIgnoreCase(b);  // provably safe by here
+}`,
+      notes: [
+        'Order matters, and not just stylistically. By the third line of the second method, both null cases have already returned, so the call cannot throw. That is stronger than catching an exception, because there is no longer an exception to catch.',
+        'Both null checks use ==, and that is correct. There is only one null, so identity is exactly the right question.',
+        'Notice these two methods made DIFFERENT decisions about null, and both are right for their own purpose. "Two nulls match" would be wrong for a password check and is right for comparing two optional fields. There is no universal answer, only a decision you should make deliberately.',
+        'No try/catch anywhere. Catching NullPointerException is almost always a sign that a decision was avoided rather than made.'
+      ]
+    },
+    faded: {
+      intro: 'Fill in the four blanks. Blank 3 is the one that matters most.',
+      template:
+`public static boolean sameIgnoringCase(String a, String b) {
+    if (a == null {{1}} b == null) {
+        return true;
+    }
+    if (a == null {{2}} b == null) {
+        return false;
+    }
+    return a.{{3}}(b);
+}
+
+// And the safe way to test a role that may be null:
+boolean isAdmin = {{4}}.equals(role);`,
+      blanks: [
+        { answer: '&&', hint: 'BOTH have to be missing for them to match each other. Which operator means both?' },
+        { answer: '||', hint: 'By now we know they are not both null, so this asks whether EITHER one is.' },
+        { answer: 'equalsIgnoreCase', hint: 'The String method that compares contents while ignoring upper and lower case.' },
+        { answer: '"ADMIN"', hint: 'Put the literal on the left so a null role returns false instead of throwing. Include the quotes.' }
+      ]
+    }
+  },
+
+  visualize: {
+    intro: 'The hook, step by step, with the heap visible. Watch step 2: @3 and @5 hold identical text and are two different objects. That single picture is the whole lesson. The highlighted line has just finished running.',
+    traceId: '1.6-equals'
+  },
+
+  doIt: {
+    file: 'code/01-java-foundations/src/main/java/lab/foundations/SafeText.java',
+    test: 'Lesson16SafeTextTest',
+    command: 'mvn -pl 01-java-foundations test -Dtest=Lesson16SafeTextTest',
+    exercise: 'Exercise 6, part A',
+    intro: 'Write lengthOf and sameIgnoringCase. For sameIgnoringCase, write down the three null situations on paper before you write any code: both null, only a null, only b null. Most people find one of the three by having the test tell them.',
+    hints: [
+      {
+        label: 'Hint 1: a nudge',
+        body: 'Both methods have the same shape: handle null first, then do the real work knowing null is gone. There are three null situations in the second method, not one.'
+      },
+      {
+        label: 'Hint 2: concrete',
+        body: 'lengthOf, in full. Now build sameIgnoringCase the same way, starting with the both-null case.',
+        code:
+`if (text == null) {
+    return 0;
+}
+return text.length();`
+      },
+      {
+        label: 'Hint 3: the last step',
+        body: 'The three lines are: if (a == null && b == null) return true; then if (a == null || b == null) return false; then return a.equalsIgnoreCase(b);. Read them in order and notice that by the third line, both nulls are provably gone.'
+      }
+    ],
+    note: 'Part B is the bug hunt below, and it has its own test. Both must be green for the module to be finished.'
+  },
+
+  readcode: {
+    intro: 'This is the real thing: three files from the repo, in code/01-java-foundations/src/main/java/lab/foundations/access/. Six tests describe how it should behave and two of them fail. Work through the three questions before you change a single character, because the PATTERN of the failures is the lesson and the fix is one word.',
+    files: [
+      {
+        name: 'UserDirectory.java  (pretend this reads a database column)',
+        code:
+`public class UserDirectory {
+
+    public String[] rolesFor(String userId) {
+        if ("akash".equals(userId)) {
+            // Imagine this string arrived from a column called ROLE_CSV.
+            return "ADMIN,USER".split(",");
+        }
+        if ("guest".equals(userId)) {
+            return "USER".split(",");
+        }
+        return new String[0];
+    }
+}`
+      },
+      {
+        name: 'RoleChecker.java  (the bug is in here)',
+        code:
+`public class RoleChecker {
+
+    public boolean hasRole(String[] roles, String wanted) {
+        if (roles == null) {
+            return false;
+        }
+        for (String role : roles) {
+            if (role == wanted) {
+                return true;
+            }
+        }
+        return false;
+    }
+}`
+      },
+      {
+        name: 'AccessGateway.java',
+        code:
+`public class AccessGateway {
+
+    private final UserDirectory directory = new UserDirectory();
+    private final RoleChecker checker = new RoleChecker();
+
+    public String canAccess(String userId, String appCode) {
+        String[] roles = directory.rolesFor(userId);
+
+        if (checker.hasRole(roles, "ADMIN")) {
+            return "GRANTED (admin)";
+        }
+        if (checker.hasRole(roles, "USER") && !"admin-console".equals(appCode)) {
+            return "GRANTED (user)";
+        }
+        return "DENIED";
+    }
+}`
+      }
+    ],
+    tasks: [
+      {
+        q: 'PREDICT all five. canAccess for: akash/mag-portal, akash/admin-console, guest/mag-portal, guest/admin-console, nobody/mag-portal. Write all five down.',
+        label: 'the five real answers, verified by running it',
+        a: 'akash/mag-portal is DENIED. akash/admin-console is DENIED. guest/mag-portal is GRANTED (user). guest/admin-console is DENIED. nobody/mag-portal is DENIED. Read that again: the ADMIN is denied everything, and the plain USER gets in. If you had this in production, your report would be "the administrator cannot log in but ordinary users are fine", which sounds like a permissions data problem and is actually one word of code.'
+      },
+      {
+        q: 'MAP THE FLOW across the three files, then explain the asymmetry: both users go through the SAME line in RoleChecker, so why is only one affected?',
+        label: 'the flow, and why only one user broke',
+        a: 'Flow: canAccess calls directory.rolesFor to get the roles, then calls checker.hasRole up to twice, then returns one of three strings. Three files, four arrows out, values coming back each time. The asymmetry is in the DATA, not the code. "ADMIN,USER".split(",") has a comma to cut on, so split allocates brand new String objects, and == against the literal "ADMIN" is false. "USER".split(",") has nothing to cut, so split takes a shortcut and returns the original pooled literal, and == against "USER" is true purely by luck. This is verified on JDK 11 and the test whyTheBugWasIntermittent proves it. A bug whose appearance depends on whether the data happened to contain a separator is exactly the kind that survives code review and testing.'
+      },
+      {
+        q: 'FIND THE BUG and fix it. Then answer: why put wanted on the left of .equals rather than role?',
+        label: 'the one-word fix, and why the order matters',
+        a: 'Replace role == wanted with wanted.equals(role). That is the whole fix, and all six tests go green. On the ordering: every caller passes a literal for wanted, so wanted can never be null, so this line can never throw. Written the other way round, role.equals(wanted), a single null entry in the roles array would give you a NullPointerException. You have made the line structurally incapable of failing rather than merely unlikely to. Now run Playground and reread its two lines of output, because it prints this exact bug.',
+        code:
+`        for (String role : roles) {
+            // wanted on the left: it is always a literal, so never null,
+            // so this line cannot throw even if a null sneaks into roles.
+            if (wanted.equals(role)) {
+                return true;
+            }
+        }`
+      }
+    ]
+  },
+
+  recall: [
+    {
+      type: 'free',
+      q: 'Closed book: for two object variables, what question does == ask and what question does .equals ask?',
+      model: '== asks whether the two arrows point at the same object, which is identity. .equals asks whether the two objects hold the same contents, which is equality. For text you almost always mean .equals.',
+      checklist: [
+        'You said == compares references or arrows, not contents.',
+        'You said .equals compares contents.',
+        'You said .equals is what you want for text.',
+        'You did NOT say == compares values, which is only true for primitives.'
+      ],
+      card: '01-6-eq-vs-equals'
+    },
+    {
+      type: 'predict',
+      q: 'What does this print? All four lines, and the last two are the point.',
+      code:
+`String a = "ADMIN";
+String b = "ADMIN";
+String c = new String("ADMIN");
+String d = "ADMIN,USER".split(",")[0];
+
+System.out.println(a == b);
+System.out.println(a == c);
+System.out.println(a == d);
+System.out.println(a.equals(c) && a.equals(d));`,
+      answer:
+`true
+false
+false
+true`,
+      why: 'a and b are both literals, so the pool made them the same object and == is true, purely by accident of how Java stores literals. c was built with new, so it is definitely a separate object. d was built by split, so it is also a separate object. All four hold the identical five characters, so .equals is true for every pair. Three different answers from == on four variables with identical contents is the clearest possible argument for never using it on text.',
+      card: '01-6-split-trap'
+    },
+    {
+      type: 'mc',
+      q: 'What does a NullPointerException literally mean?',
+      options: [
+        'A variable was never declared.',
+        'You followed a reference that pointed at nothing.',
+        'A number went out of range.',
+        'A method was called with the wrong number of arguments.'
+      ],
+      answer: 1,
+      why: 'That is the whole mechanism. You had an arrow, the arrow pointed at nothing, and you tried to follow it. The first and fourth options would both be caught by javac before anything ran, which ties back to lesson 1.1.',
+      card: '01-6-npe'
+    },
+    {
+      type: 'mc',
+      q: 'Which of these is the RIGHT use of == ?',
+      options: [
+        'Comparing two Strings that came from a database.',
+        'Comparing a String against a literal for speed.',
+        'Checking whether a reference is null.',
+        'Comparing two objects of your own class.'
+      ],
+      answer: 2,
+      why: 'There is exactly one null in the whole JVM, so asking "is this arrow the null arrow" is precisely an identity question, and == is the correct and idiomatic way to write it. Every other option is comparing contents while asking about identity, which is the bug you just fixed.'
+    },
+    {
+      type: 'free',
+      q: 'You get an NPE on the line user.getEmail().toLowerCase(). Name the two things that could be null, and say why "wrap it in a try/catch" is the wrong response.',
+      model: 'Either user is null, or getEmail() returned null. Both are on the same line, which is why chained calls make NPEs harder to diagnose, and why Java 14 and later name the culprit in the message. A try/catch is wrong because it hides the question rather than answering it: you still do not know what an absent email should mean here. The right response is a decision, such as treating a missing email as an empty string, or rejecting the input, or returning an empty result, and then encoding that decision so the null can no longer reach that line.',
+      checklist: [
+        'You identified BOTH possible nulls on that one line.',
+        'You said a try/catch hides rather than fixes.',
+        'You framed the fix as making a decision about what null means.',
+        'You mentioned that chained calls make the source ambiguous.'
+      ],
+      card: '01-6-nullsafe-compare'
+    }
+  ],
+
+  explainback: {
+    prompt: 'An incident report lands on your desk: "the administrator cannot access any application, but regular users are fine. Started after last week\'s release." You already know what this is. Write the explanation you would put in the ticket, for an audience of a support engineer and a manager. Six or seven sentences, no jargon you do not define.',
+    model: 'The role check compares role names with ==, which in Java asks whether two pieces of text are the same object in memory rather than whether they contain the same characters. Role names read from the database are freshly created objects, so that check returns false even when the names match exactly. It affects the administrator and not regular users because of how the role list is stored: the admin has two roles in one comma-separated value, which has to be split apart and therefore produces new objects, while a single-role user\'s value needs no splitting and happens to come back as the original shared object. So the same line of code fails for one and passes for the other, which is why this looked like a data problem rather than a code problem. The fix is one word, replacing == with .equals, which compares the actual characters. Risk is low and it is covered by tests. Worth a codebase-wide search for the same pattern, because if it was written once it was probably written more than once.',
+    rubric: [
+      'Did you explain == versus contents without assuming the reader knows Java?',
+      'Did you explain WHY only the admin was affected, in terms of the data?',
+      'Did you state the fix and its size honestly?',
+      'Did you say something about scope, whether the same mistake exists elsewhere?',
+      'Would a manager finish this knowing the impact and the risk of the fix?',
+      'Did you avoid blaming whoever wrote the line?'
+    ]
+  },
+
+  cards: ['01-6-eq-vs-equals', '01-6-npe', '01-6-split-trap', '01-6-nullsafe-compare'],
+
+  win: 'You can now explain why == on text is intermittently wrong, fix a real privilege bug, and turn an NPE into a deliberate decision rather than a try/catch.',
+
+  nav: { prev: '01-5-classes-and-objects.html' }
+});
+</script>
+</body>
+</html>

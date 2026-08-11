@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.5 Classes and objects - Java Mastery Lab</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../index.html">Java Mastery Lab</a>
+    <nav>
+      <a href="../index.html">Dashboard</a>
+      <a href="../leetcode/index.html">LeetCode 100</a>
+      <a href="../method.html">The method</a>
+    </nav>
+  </header>
+  <div id="app"></div>
+</div>
+
+<script src="../assets/js/store.js"></script>
+<script src="../assets/js/srs.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/js/visualizer.js"></script>
+<script src="../assets/js/lesson.js"></script>
+<script src="../decks/module-01.js"></script>
+<script src="../traces/module-01.js"></script>
+<script>
+LAB.lesson.render({
+  id: '1.5',
+  module: '01',
+  title: 'Classes and objects',
+  minutes: 20,
+  why: 'Every domain class you read at work is this exact shape: a small bag of related ' +
+       'data plus the handful of questions you are allowed to ask it. A User, an Organization, ' +
+       'a Credential, a Proofing transaction. Once you can write one from nothing, reading ' +
+       'someone else\'s becomes ordinary rather than intimidating.',
+
+  hook: {
+    intro: 'Two objects from one class. Predict both lines.',
+    code:
+`AccessRequest a = new AccessRequest("akash", "mag-portal", 3);
+AccessRequest b = new AccessRequest("guest", "sotp-ui", 40);
+
+System.out.println(a.describe());
+System.out.println(b.isExpired());`,
+    output:
+`akash -> mag-portal (3 min old)
+true`,
+    payoff: 'One class, two objects, and creating the second one did not disturb the first in ' +
+            'any way. That independence is the entire reason objects exist, and it is exactly ' +
+            'what the word static gives up.'
+  },
+
+  explain: {
+    paras: [
+      'A class is a blueprint. An object is one thing built from that blueprint. The class is written once and lives in a file. Objects are created while the program runs, as many as you like, each with its own copy of the fields.',
+      'Fields are the variables that live inside an object. Mark them private, and only code inside that class can touch them. Outsiders have to go through methods. That is encapsulation, and the practical reason for it is that you can change your mind later about how the data is stored without breaking every caller.',
+      'A constructor is a special method with no return type whose name is exactly the class name. It runs once, when the object is created, and its whole job is to fill in the fields. Before it runs, Java has already zero-filled everything: object fields are null, numbers are 0, booleans are false.',
+      'Inside an object\'s code, this means "the object I am running on". You need it when a parameter has the same name as a field, which in a constructor is almost always. Write this.userId = userId and it works. Leave the this off and you assign the parameter to itself, which is legal, silent, and does nothing at all. The field stays null and you find out much later.',
+      'A method with no static is an instance method. It needs an object to run on, and in exchange it can see the fields. Adding static means the method belongs to the class instead, so there is no object and no fields to see. That is the whole difference, and it is why Greeter.greet could be static and AccessRequest.describe cannot be.',
+      'The design habit worth taking from this: put the question next to the data. isExpired lives on the request because the request is the thing that knows how old it is. The alternative, every caller recomputing the rule, means the rule is written down in five places and drifts.'
+    ],
+    svg:
+      '<svg class="diagram" viewBox="0 0 620 210" role="img" aria-label="One class as a blueprint, two objects built from it with separate fields">' +
+      '<style>.b{fill:var(--panel-2);stroke:var(--line)}.blue{fill:var(--accent-dim);stroke:var(--accent)}' +
+      '.t{fill:var(--text);font:12px sans-serif}.m{fill:var(--text);font:11px ui-monospace,monospace}' +
+      '.s{fill:var(--muted);font:11px sans-serif}.a{stroke:var(--accent);stroke-width:2;fill:none}</style>' +
+      '<text class="s" x="10" y="16">THE CLASS (written once, in a file)</text>' +
+      '<rect class="blue" x="10" y="24" width="200" height="120" rx="8"/>' +
+      '<text class="t" x="24" y="46">class AccessRequest</text>' +
+      '<text class="m" x="24" y="68">String userId</text>' +
+      '<text class="m" x="24" y="86">String appCode</text>' +
+      '<text class="m" x="24" y="104">int minutesOld</text>' +
+      '<text class="m" x="24" y="128">isExpired(), describe()</text>' +
+      '<text class="s" x="10" y="166">A blueprint. No data of its own.</text>' +
+      '<path class="a" d="M214 60 C 260 60, 270 52, 316 52" marker-end="url(#ar5)"/>' +
+      '<path class="a" d="M214 110 C 260 110, 270 132, 316 132" marker-end="url(#ar5)"/>' +
+      '<text class="s" x="228" y="96">new</text>' +
+      '<text class="s" x="330" y="16">THE OBJECTS (created while running)</text>' +
+      '<rect class="b" x="320" y="24" width="290" height="58" rx="8"/>' +
+      '<text class="t" x="334" y="44">@1</text>' +
+      '<text class="m" x="360" y="44">userId = "akash"</text>' +
+      '<text class="m" x="360" y="62">appCode = "mag-portal", minutesOld = 3</text>' +
+      '<rect class="b" x="320" y="104" width="290" height="58" rx="8"/>' +
+      '<text class="t" x="334" y="124">@2</text>' +
+      '<text class="m" x="360" y="124">userId = "guest"</text>' +
+      '<text class="m" x="360" y="142">appCode = "sotp-ui", minutesOld = 40</text>' +
+      '<text class="s" x="320" y="184">Separate fields. Changing @1 cannot affect @2.</text>' +
+      '<text class="s" x="320" y="200">A static field would be shared by both.</text>' +
+      '<defs><marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">' +
+      '<path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/></marker></defs>' +
+      '</svg>',
+    terms: [
+      { t: 'class', d: 'the blueprint. A named box holding fields and methods.' },
+      { t: 'object, or instance', d: 'one concrete thing built from a class, living in the heap, with its own fields.' },
+      { t: 'field', d: 'a variable that belongs to an object.' },
+      { t: 'constructor', d: 'no return type, named exactly like the class. Runs once at creation to fill in the fields.' },
+      { t: 'this', d: 'inside an object\'s code, the object being run on. Needed when a parameter shadows a field.' },
+      { t: 'shadowing', d: 'when a parameter has the same name as a field, so the plain name means the parameter. The nearest declaration wins.' },
+      { t: 'encapsulation', d: 'keeping fields private and exposing methods, so you can change the internals later without breaking callers.' },
+      { t: 'getter', d: 'a small method that hands back a field. Conventionally named getUserId.' },
+      { t: 'instance method versus static method', d: 'an instance method needs an object and can see its fields. A static method belongs to the class and cannot.' }
+    ]
+  },
+
+  worked: {
+    intro: 'A different class, fully worked, so you have a model to imitate rather than a version of the answer. Read the comments.',
+    solved: {
+      code:
+`public class Organization {
+
+    // Fields: one per piece of data this object remembers.
+    private String orgId;
+    private String name;
+    private int userCount;
+
+    public Organization(String orgId, String name, int userCount) {
+        // Parameters shadow the fields, so "this." is mandatory here.
+        this.orgId = orgId;
+        this.name = name;
+        this.userCount = userCount;
+    }
+
+    public String getOrgId() {
+        return orgId;               // no shadowing here, so no "this." needed
+    }
+
+    // A question the object answers about ITSELF, rather than something
+    // every caller has to recompute.
+    public boolean isEmpty() {
+        return userCount == 0;
+    }
+
+    public String describe() {
+        return name + " (" + userCount + " users)";
+    }
+}`,
+      notes: [
+        'The constructor contains no logic at all, just three assignments. Resist the urge to be clever there. A constructor that does work is a constructor that can fail halfway and leave you a half-built object.',
+        'isEmpty is a question, not a field. Storing an "empty" boolean would let it drift out of sync with userCount. Computing it on demand cannot drift.',
+        'describe builds a String with +, and the int converts to text automatically because the left side is already a String.',
+        'Every field is private. Nothing outside this class can set userCount to -5, which means isEmpty can trust it.'
+      ]
+    },
+    faded: {
+      intro: 'Now your class. Five blanks. Blank 1 is the one that silently breaks things if you get it wrong.',
+      template:
+`public class AccessRequest {
+
+    private String userId;
+    private String appCode;
+    private int minutesOld;
+
+    public AccessRequest(String userId, String appCode, int minutesOld) {
+        {{1}}.userId = userId;
+        this.appCode = appCode;
+        this.minutesOld = minutesOld;
+    }
+
+    public String getUserId() {
+        return {{2}};
+    }
+
+    // Fresh up to and including 15 minutes. 16 is expired.
+    public boolean isExpired() {
+        return minutesOld {{3}} 15;
+    }
+
+    public String describe() {
+        return userId + {{4}} + appCode + " (" + minutesOld + {{5}};
+    }
+}`,
+      blanks: [
+        { answer: 'this', hint: 'Left side must be the FIELD. The bare name would mean the parameter, and assigning a parameter to itself does nothing.' },
+        { answer: 'userId', hint: 'Just hand the field back. No parameter is shadowing it here.' },
+        { answer: '>', hint: '15 must count as fresh, so 15 must not satisfy this condition. Not >=.' },
+        { answer: '" -> "', hint: 'The arrow, with a space on each side. Include the quotes.' },
+        { answer: '" min old)"', hint: 'The closing part. Space before min, and do not forget the closing bracket.' }
+      ]
+    }
+  },
+
+  visualize: {
+    intro: 'Watch step 1 carefully: the object exists with null fields BEFORE the constructor runs. Then watch this.userId = userId reach into the heap. The highlighted line has just finished running.',
+    traceId: '1.5-objects'
+  },
+
+  doIt: {
+    file: 'code/01-java-foundations/src/main/java/lab/foundations/AccessRequest.java',
+    test: 'Lesson15AccessRequestTest',
+    command: 'mvn -pl 01-java-foundations test -Dtest=Lesson15AccessRequestTest',
+    exercise: 'Exercise 5',
+    intro: 'Four TODOs: the constructor, the two getters, isExpired, and describe. This is the write-from-scratch exercise, so attempt every one before opening a hint, even if the attempt is wrong. A wrong attempt teaches you more than a read hint.',
+    hints: [
+      {
+        label: 'Hint 1: a nudge',
+        body: 'The constructor is three assignments and nothing else. The awkward bit is that parameters and fields share names, so you need this. on the left of each one. For describe, build the string with + and count the spaces against the expected value in the test.'
+      },
+      {
+        label: 'Hint 2: concrete',
+        body: 'The constructor body, in full. The getters are one line each. Then think carefully about the isExpired boundary before you write it.',
+        code:
+`this.userId = userId;
+this.appCode = appCode;
+this.minutesOld = minutesOld;`
+      },
+      {
+        label: 'Hint 3: the last step',
+        body: 'isExpired is minutesOld > 15, not >=, because 15 minutes is still fresh. describe is userId + " -> " + appCode + " (" + minutesOld + " min old)". If the test fails on describe, it prints both strings, so compare them character by character. It is almost always a missing space.'
+      }
+    ],
+    note: 'When it goes green, try deleting one this. from the constructor and rerun. The test that fails and the way it fails is the exact bug you are about to hunt in the next beat.'
+  },
+
+  readcode: {
+    intro: 'An audit log. It compiles with no errors and no warnings from javac. It throws at runtime, every single time.',
+    files: [
+      {
+        name: 'AuditEvent.java',
+        code:
+`public class AuditEvent {
+
+    private String actor;
+    private String action;
+
+    public AuditEvent(String actor, String action) {
+        actor = actor;
+        this.action = action;
+    }
+
+    public String line() {
+        return actor.toUpperCase() + " did " + action;
+    }
+}`
+      },
+      {
+        name: 'AuditLog.java',
+        code:
+`public class AuditLog {
+
+    public void record(String actor, String action) {
+        AuditEvent event = new AuditEvent(actor, action);
+        System.out.println(event.line());
+    }
+
+    public static void main(String[] args) {
+        new AuditLog().record("akash", "GRANT_ACCESS");
+    }
+}`
+      }
+    ],
+    tasks: [
+      {
+        q: 'PREDICT. What happens when main runs? Name the exception and the exact line.',
+        label: 'the exception and the line',
+        a: 'NullPointerException on actor.toUpperCase() inside line(). The field actor is null, so following that arrow finds nothing. On Java 14 and later the message is unusually helpful and will actually say that "actor" is null, which is worth knowing because older JVMs just say NullPointerException and leave you to work it out.'
+      },
+      {
+        q: 'MAP THE FLOW, then say why the field is null even though a perfectly good "akash" was passed in.',
+        label: 'why the field never got set',
+        a: 'Flow: main calls record, record calls the AuditEvent constructor with both strings, then calls line() on the new object. The value did arrive: the constructor definitely received "akash". The problem is where it was put. In the line actor = actor, both sides mean the PARAMETER, because the nearest declaration wins and the parameter is nearer than the field. So the parameter was assigned to itself, the field was never touched, and it kept the null that Java zero-filled it with. The value was in the room and never got stored.'
+      },
+      {
+        q: 'FIND THE BUG, fix it, and answer this: why did javac not warn you? What would have caught it?',
+        label: 'the fix, and what should have caught it',
+        a: 'The bug is the missing this. on the first assignment. Fix: this.actor = actor. javac says nothing because self-assignment is perfectly legal Java, it just achieves nothing, and the compiler does not judge intent. Three things would have caught it: your IDE, which flags self-assignment as a warning if you have inspections on; making the fields final, which turns "never assigned" into a compile error; or a unit test asserting on line() for a known actor. The final trick is the cheapest and most durable, which is why so much modern Java marks fields final by default. Note the contrast across this module: lesson 1.1\'s bug was caught by javac, lesson 1.2\'s was caught by nothing at all, and this one is caught by tooling if you let it.',
+        code:
+`public class AuditEvent {
+
+    // final means "assigned exactly once, in the constructor".
+    // Forget one and it becomes a COMPILE error instead of a 3am pager.
+    private final String actor;
+    private final String action;
+
+    public AuditEvent(String actor, String action) {
+        this.actor = actor;
+        this.action = action;
+    }
+
+    public String line() {
+        return actor.toUpperCase() + " did " + action;
+    }
+}`
+      }
+    ]
+  },
+
+  recall: [
+    {
+      type: 'free',
+      q: 'Closed book: what makes a method a constructor, and what is its job?',
+      model: 'It has no return type and its name is exactly the class name. It runs once, when the object is created, and its job is to fill in the object\'s fields.',
+      checklist: [
+        'You said no return type.',
+        'You said the name matches the class exactly.',
+        'You said it runs once, at creation.',
+        'You said its job is to initialise the fields.'
+      ],
+      card: '01-5-constructor'
+    },
+    {
+      type: 'predict',
+      q: 'What does this print?',
+      code:
+`public class Box {
+    private String label;
+    public Box(String label) {
+        label = label;
+    }
+    public String get() { return label; }
+}
+
+System.out.println(new Box("crate").get());`,
+      answer: 'null',
+      why: 'label = label assigned the parameter to itself, because inside the constructor the plain name means the parameter, which is nearer than the field. The field was never touched, so it kept the null Java gave it. This compiles without a single warning from javac, which is exactly why it is worth being able to spot by eye.',
+      card: '01-5-this'
+    },
+    {
+      type: 'mc',
+      q: 'Before a constructor runs, what is an object\'s String field set to?',
+      options: [
+        'An empty string.',
+        'Whatever was previously in that memory.',
+        'null.',
+        'It is a compile error to read it.'
+      ],
+      answer: 2,
+      why: 'Java zero-fills every field before your code sees it: null for object references, 0 for numbers, false for booleans. It never leaves random memory contents, which is a real difference from C. This is exactly why a forgotten assignment shows up as a NullPointerException later rather than as unpredictable garbage.',
+      card: '01-5-defaults'
+    },
+    {
+      type: 'mc',
+      q: 'What does adding static to a method give up?',
+      options: [
+        'The ability to be called from another class.',
+        'The ability to see the object\'s fields, since there is no object.',
+        'The ability to return a value.',
+        'Nothing. static is only about performance.'
+      ],
+      answer: 1,
+      why: 'A static method belongs to the class rather than to any object, so there is no this and therefore no fields to read. That is why greet could be static, and why describe cannot be: describe needs to know which request it is describing.',
+      card: '01-5-static-vs-instance'
+    },
+    {
+      type: 'free',
+      q: 'Why is isExpired a method that computes an answer, rather than a boolean field that gets set once?',
+      model: 'Because a stored boolean can drift out of sync with the data it was derived from. If minutesOld changes and nothing remembers to update the flag, the flag is now lying. A computed method reads the current data every time it is asked, so it cannot be stale. The general rule is to store the source facts and compute the conclusions.',
+      checklist: [
+        'You named the risk of a stored flag going stale.',
+        'You said a computed answer always reflects current data.',
+        'You generalised it: store facts, compute conclusions.',
+        'You did not just say "it is cleaner".'
+      ]
+    }
+  ],
+
+  explainback: {
+    prompt: 'Explain to someone who has only written scripts: what is the difference between a class and an object, and why would you bother with either instead of just using variables and functions? Five or six sentences, and use a concrete example.',
+    model: 'A class is a blueprint and an object is one thing built from it. The class says "an access request has a user, an app and an age, and you can ask it whether it has expired". Each object is one actual request, with its own values, and there can be thousands of them at once without any of them interfering. The reason to bother is that the data and the rules about that data stay together in one place. If expiry is a method on the request, the rule exists once, and every caller gets the same answer. If it is loose variables and a function somewhere else, the rule ends up copied into five call sites and they drift apart the first time it changes.',
+    rubric: [
+      'Did you use the blueprint versus thing framing, or something equally concrete?',
+      'Did you say each object has its own separate fields?',
+      'Did you name the real benefit, which is data and behaviour living together?',
+      'Did you give a concrete example rather than staying abstract?',
+      'Did you avoid the words polymorphism and inheritance, which are not needed here?'
+    ]
+  },
+
+  cards: ['01-5-constructor', '01-5-this', '01-5-defaults', '01-5-static-vs-instance'],
+
+  win: 'You can now write a class from nothing, and you can spot the missing this. bug that produces a null field in code javac is perfectly happy with.',
+
+  nav: { prev: '01-4-call-stack.html', next: '01-6-null-and-equals.html' }
+});
+</script>
+</body>
+</html>

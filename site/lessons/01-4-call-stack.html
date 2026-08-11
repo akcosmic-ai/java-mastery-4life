@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1.4 Methods and the call stack - Java Mastery Lab</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../index.html">Java Mastery Lab</a>
+    <nav>
+      <a href="../index.html">Dashboard</a>
+      <a href="../leetcode/index.html">LeetCode 100</a>
+      <a href="../method.html">The method</a>
+    </nav>
+  </header>
+  <div id="app"></div>
+</div>
+
+<script src="../assets/js/store.js"></script>
+<script src="../assets/js/srs.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../assets/js/quiz.js"></script>
+<script src="../assets/js/visualizer.js"></script>
+<script src="../assets/js/lesson.js"></script>
+<script src="../decks/module-01.js"></script>
+<script src="../traces/module-01.js"></script>
+<script>
+LAB.lesson.render({
+  id: '1.4',
+  module: '01',
+  title: 'Methods and the call stack',
+  minutes: 22,
+  why: 'Every production stack trace you have ever squinted at is a photograph of the call ' +
+       'stack at the instant something threw. Once the stack is a real object in your head ' +
+       'rather than a wall of text, traces stop being noise and start being a map that tells ' +
+       'you who called what with which values.',
+
+  hook: {
+    intro: 'Two methods that call themselves. Predict both results, and predict what the second one does differently.',
+    code:
+`factorial(5)     // 5*4*3*2*1
+sumDigits(1234)  // 1+2+3+4`,
+    output:
+`120
+10`,
+    payoff: 'Neither of these has a loop. They work because each call gets its own private copy ' +
+            'of its variables, stacked on top of the last. Seeing that pile is the difference ' +
+            'between recursion feeling like a trick and recursion feeling obvious.'
+  },
+
+  explain: {
+    paras: [
+      'Every time a method is called, Java creates a fresh frame and puts it on top of a pile. The frame holds that call\'s parameters and local variables, and nothing else can see inside it.',
+      'When the method returns, its frame is thrown away and Java continues in the frame underneath, exactly where it left off. Last on, first off. That pile is the call stack.',
+      'Three things fall out of this immediately. First, each call has its own separate variables, which is why a method can call itself without the two calls trampling each other. Second, a stack trace prints the pile from top to bottom, so the top line is where it broke and the bottom line is main. Third, the pile has a size limit, so a recursion that never stops eventually produces StackOverflowError.',
+      'Recursion is just a method that calls itself, and it always has exactly two parts. The base case is the input simple enough to answer without recursing, and you write it first. The recursive case makes the problem one step smaller, calls itself, and combines the smaller answer with the current step.',
+      'The part that surprises people is that the combining happens on the way back UP. factorial(5) cannot multiply anything until factorial(4) has answered, which cannot answer until factorial(3) has, and so on down. All those half-finished multiplications waiting in frames ARE the pile.',
+      'A loop does the same work with one frame instead of n frames. Both are correct. Recursion is clearer for things that are naturally nested, such as walking a tree or an organisation hierarchy, and a loop is cheaper for things that are naturally a sequence.'
+    ],
+    svg:
+      '<svg class="diagram" viewBox="0 0 620 230" role="img" aria-label="A pile of stack frames for factorial(3), and the same pile printed as a stack trace">' +
+      '<style>.b{fill:var(--panel-2);stroke:var(--line)}.top{fill:var(--accent-dim);stroke:var(--accent)}' +
+      '.t{fill:var(--text);font:12px sans-serif}.m{fill:var(--text);font:12px ui-monospace,monospace}' +
+      '.s{fill:var(--muted);font:11px sans-serif}</style>' +
+      '<text class="s" x="10" y="16">THE PILE, at its tallest</text>' +
+      '<rect class="top" x="10" y="24" width="250" height="30" rx="5"/>' +
+      '<text class="m" x="22" y="44">factorial  n = 0</text>' +
+      '<text class="s" x="180" y="44">top, running</text>' +
+      '<rect class="b" x="10" y="58" width="250" height="30" rx="5"/>' +
+      '<text class="m" x="22" y="78">factorial  n = 1</text>' +
+      '<text class="s" x="180" y="78">waiting</text>' +
+      '<rect class="b" x="10" y="92" width="250" height="30" rx="5"/>' +
+      '<text class="m" x="22" y="112">factorial  n = 2</text>' +
+      '<text class="s" x="180" y="112">waiting</text>' +
+      '<rect class="b" x="10" y="126" width="250" height="30" rx="5"/>' +
+      '<text class="m" x="22" y="146">factorial  n = 3</text>' +
+      '<text class="s" x="180" y="146">waiting</text>' +
+      '<rect class="b" x="10" y="160" width="250" height="30" rx="5"/>' +
+      '<text class="m" x="22" y="180">main</text>' +
+      '<text class="s" x="180" y="180">bottom, oldest</text>' +
+      '<text class="s" x="10" y="212">Four different n values, four frames, no conflict.</text>' +
+      '<text class="s" x="330" y="16">THE SAME PILE, as a stack trace</text>' +
+      '<rect class="b" x="330" y="24" width="284" height="166" rx="6"/>' +
+      '<text class="m" x="342" y="46">at Calc.factorial(Calc.java:6)</text>' +
+      '<text class="m" x="342" y="66">at Calc.factorial(Calc.java:8)</text>' +
+      '<text class="m" x="342" y="86">at Calc.factorial(Calc.java:8)</text>' +
+      '<text class="m" x="342" y="106">at Calc.factorial(Calc.java:8)</text>' +
+      '<text class="m" x="342" y="126">at Calc.main(Calc.java:12)</text>' +
+      '<text class="s" x="342" y="154">Top line is where it broke.</text>' +
+      '<text class="s" x="342" y="172">Same order as the pile on the left.</text>' +
+      '</svg>',
+    terms: [
+      { t: 'stack frame', d: 'the scratch space for one method call: its parameters and locals. Created on call, destroyed on return.' },
+      { t: 'the call stack', d: 'the pile of frames for every method currently part-way through running.' },
+      { t: 'stack trace', d: 'that pile printed out. Read from the top: that is where the exception happened.' },
+      { t: 'recursion', d: 'a method that calls itself.' },
+      { t: 'base case', d: 'the input a recursive method can answer without calling itself. Write this first, always.' },
+      { t: 'recursive case', d: 'the branch that shrinks the problem and calls itself, then combines the result.' },
+      { t: 'StackOverflowError', d: 'the pile got taller than the space allowed. In practice, a base case that is missing or never reached.' },
+      { t: 'integer overflow', d: 'a number too big for its type wraps silently around to a negative. It does not throw. This is why factorial returns long, not int.' }
+    ]
+  },
+
+  worked: {
+    intro: 'factorial, fully worked. Read the two parts as two separate ideas rather than as one block of code.',
+    solved: {
+      code:
+`static long factorial(int n) {
+    if (n < 0) {
+        throw new IllegalArgumentException("n must not be negative");
+    }
+
+    // BASE CASE. Answerable with no recursion. Write this first.
+    if (n == 0) {
+        return 1;
+    }
+
+    // RECURSIVE CASE. One step smaller, then combine.
+    // This line cannot finish until the inner call answers.
+    return n * factorial(n - 1);
+}`,
+      notes: [
+        'Base case first, physically first in the file. Get in the habit, because a missing base case is the only way recursion goes badly wrong.',
+        'n - 1 is what guarantees progress. Every call is strictly closer to 0 than the one that made it, so the base case is definitely reached.',
+        'The multiplication happens on the way back up, not on the way down. On the way down, all Java does is stack up frames that are each waiting on the next.',
+        'The return type is long rather than int on purpose. factorial(13) does not fit in an int, and Java would not tell you: it would silently wrap around and hand you a wrong number.'
+      ]
+    },
+    faded: {
+      intro: 'Now sumDigits, the same shape with different arithmetic. Five blanks. n % 10 gives the last digit, n / 10 throws the last digit away.',
+      template:
+`static int sumDigits(int n) {
+    if (n < 0) {
+        throw new IllegalArgumentException("n must not be negative");
+    }
+
+    // BASE CASE: a single digit is its own sum.
+    if (n {{1}} 10) {
+        return {{2}};
+    }
+
+    // RECURSIVE CASE
+    return (n {{3}} 10) + sumDigits(n {{4}} 10);
+}`,
+      blanks: [
+        { answer: '<', hint: 'Anything from 0 to 9 needs no further work. What comparison describes "a single digit"?' },
+        { answer: 'n', hint: 'The sum of the digits of 7 is just 7 itself.' },
+        { answer: '%', hint: 'Remainder after dividing by 10. 1234 gives 4. This is the digit you KEEP at this step.' },
+        { answer: '/', hint: 'Integer division. 1234 becomes 123. This is the smaller problem you hand down.' }
+      ]
+    }
+  },
+
+  visualize: {
+    intro: 'factorial(3). Watch the pile grow to five frames, notice the exact moment the base case stops it growing, then watch every multiplication happen on the way back up. The highlighted line has just finished running.',
+    traceId: '1.4-factorial'
+  },
+
+  doIt: {
+    file: 'code/01-java-foundations/src/main/java/lab/foundations/CallStack.java',
+    test: 'Lesson14CallStackTest',
+    command: 'mvn -pl 01-java-foundations test -Dtest=Lesson14CallStackTest',
+    exercise: 'Exercise 4',
+    intro: 'Write factorial and sumDigits recursively. Step through the trace above first. Genuinely first, before writing anything: this is the one lesson where watching it beats reasoning about it.',
+    hints: [
+      {
+        label: 'Hint 1: a nudge',
+        body: 'Write the base case before the recursive case, both times. For factorial the base case is n == 0 returning 1. For sumDigits it is n < 10 returning n. If you get the base case right, the other line usually writes itself.'
+      },
+      {
+        label: 'Hint 2: concrete',
+        body: 'factorial, complete. Now build sumDigits with the same three-part shape: guard, base case, recursive case.',
+        code:
+`if (n < 0) { throw new IllegalArgumentException("n must not be negative"); }
+if (n == 0) { return 1; }
+return n * factorial(n - 1);`
+      },
+      {
+        label: 'Hint 3: the last step',
+        body: 'sumDigits is return (n % 10) + sumDigits(n / 10); after its base case. And keep factorial\'s return type as long: n * factorial(n - 1) mixes an int with a long, which produces a long, which is exactly what makes factorial(20) come out right.'
+      }
+    ],
+    note: 'After it goes green, try this on purpose: delete the base case from factorial and rerun. You get StackOverflowError, and the trace it prints is thousands of copies of the same line. You have now met that error deliberately instead of at 2am.'
+  },
+
+  readcode: {
+    intro: 'Walking up an organisation hierarchy to work out how deep a node sits. Two files. This one throws, and which exception it throws is the interesting part.',
+    files: [
+      {
+        name: 'OrgNode.java',
+        code:
+`public class OrgNode {
+
+    private final String name;
+    private final OrgNode parent;   // null for the top-level organisation
+
+    public OrgNode(String name, OrgNode parent) {
+        this.name = name;
+        this.parent = parent;
+    }
+
+    public String getName() { return name; }
+    public OrgNode getParent() { return parent; }
+}`
+      },
+      {
+        name: 'Depth.java',
+        code:
+`public class Depth {
+
+    /** How many levels above this node are there? Root should be 0. */
+    public int depthOf(OrgNode node) {
+        return 1 + depthOf(node.getParent());
+    }
+
+    public static void main(String[] args) {
+        OrgNode root = new OrgNode("Exostar", null);
+        OrgNode child = new OrgNode("Suppliers", root);
+
+        System.out.println(new Depth().depthOf(child));
+    }
+}`
+      }
+    ],
+    tasks: [
+      {
+        q: 'PREDICT. What happens when this runs? Name the exact exception, and say which line and which call throws it. Do not just say "it crashes".',
+        label: 'exactly which exception, and where',
+        a: 'NullPointerException, on the line 1 + depthOf(node.getParent()), during the THIRD call. Walk it: depthOf(child) calls node.getParent() which is root, fine. depthOf(root) calls node.getParent() which is null, fine, it just returns null. depthOf(null) then tries node.getParent() where node itself is null, and following an arrow that points at nothing is a NullPointerException. Many people predict StackOverflowError here, which is a very reasonable guess and is wrong for a specific reason worth knowing: the recursion hits null before it ever gets tall enough to overflow.'
+      },
+      {
+        q: 'MAP THE FLOW. How many frames of depthOf exist at the moment it throws? Sketch the pile, and write what the stack trace would look like.',
+        label: 'the pile at the moment of the throw',
+        a: 'Three depthOf frames, on top of main. Bottom to top: main, depthOf(child), depthOf(root), depthOf(null). The trace prints in the opposite order, so the top line is the depthOf frame with node = null, then two more identical depthOf lines, then main at the bottom. Repeated identical lines in a trace are the signature of recursion, and the number of repeats tells you how deep it got before it broke.'
+      },
+      {
+        q: 'FIND THE BUG and fix it. Then answer this: what would you have to change about the DATA, not the code, to get StackOverflowError instead?',
+        label: 'the fix, and how to get a real overflow',
+        a: 'The bug is a missing base case. depthOf has a recursive case and no stopping condition at all, so it relies on the data running out, which is not a plan. Add if (node == null) return 0; as the first line, and the whole thing works, with root returning 0 exactly as the comment promises. To get StackOverflowError instead, you would need a CYCLE in the data: a node whose parent chain eventually leads back to itself. Then the recursion never reaches null, never reaches a base case, and piles up frames until the stack is full. Cyclic parent references in a hierarchy table are a genuine data-integrity problem, and this is what they look like from the application side.',
+        code:
+`    public int depthOf(OrgNode node) {
+        // BASE CASE: above the top there is nothing, and nothing is 0 deep.
+        if (node == null) {
+            return 0;
+        }
+        return 1 + depthOf(node.getParent());
+    }`
+      }
+    ]
+  },
+
+  recall: [
+    {
+      type: 'free',
+      q: 'Closed book: what is a stack frame, what is inside one, and when is it destroyed?',
+      model: 'A frame is the scratch space created for one method call. It holds that call\'s parameters and local variables. It is created when the method is called and destroyed when the method returns, which is why locals do not survive the method.',
+      checklist: [
+        'You said one frame per method CALL, not per method.',
+        'You listed parameters and locals as the contents.',
+        'You tied its destruction to the method returning.',
+        'You mentioned that each call gets its own, so calls do not interfere.'
+      ],
+      card: '01-4-frame'
+    },
+    {
+      type: 'mc',
+      q: 'A stack trace has 40 lines. Which one is the method that actually threw?',
+      options: [
+        'The bottom line, which is usually main.',
+        'The top line, immediately under the exception message.',
+        'The first line mentioning your own package.',
+        'You cannot tell without the source.'
+      ],
+      answer: 1,
+      why: 'The trace prints the pile newest first. The top line is the frame that was running when it threw, and the bottom is main. The third option is a genuinely useful HABIT, because the top few lines are often library code, but it is not the answer to what threw.',
+      card: '01-4-trace-order'
+    },
+    {
+      type: 'predict',
+      q: 'What does this print? Careful: the recursion is fine, the arithmetic is where the surprise is.',
+      code:
+`static int f(int n) {
+    if (n == 0) { return 1; }
+    return n * f(n - 1);
+}
+
+System.out.println(f(5));
+System.out.println(f(13));`,
+      answer:
+`120
+1932053504`,
+      why: 'f(5) is 120 as expected. f(13) should be 6,227,020,800 but the return type is int, which tops out just above 2.1 billion. The result wrapped silently around to 1932053504. Nothing threw, nothing warned you, and the answer is simply wrong. That silent wraparound is integer overflow, and it is exactly why the exercise version returns long.',
+      card: '01-4-recursion-parts'
+    },
+    {
+      type: 'mc',
+      q: 'What exactly causes StackOverflowError?',
+      options: [
+        'Allocating too many objects.',
+        'A method with too many parameters.',
+        'Frames pushed faster than popped until the stack ran out of room.',
+        'An infinite loop.'
+      ],
+      answer: 2,
+      why: 'It is about the depth of the call pile, not the amount of data. An ordinary infinite loop does not cause it, because a loop pushes no new frames: it just spins in one. Too many objects gives you OutOfMemoryError instead, which is the heap running out rather than the stack.',
+      card: '01-4-overflow'
+    },
+    {
+      type: 'free',
+      q: 'Name the two parts every recursive method needs, say which you write first, and say what goes wrong if you leave out the one you write first.',
+      model: 'The base case and the recursive case. Write the base case first. Leave it out and the method calls itself forever, pushing a frame each time, until the stack runs out and you get StackOverflowError. In practice you might instead hit a NullPointerException on the way, if the data runs out before the stack does.',
+      checklist: [
+        'You named both parts.',
+        'You said the base case is written first.',
+        'You named StackOverflowError as the consequence.',
+        'You mentioned that the base case must actually be REACHABLE, not just present.'
+      ],
+      card: '01-4-recursion-parts'
+    }
+  ],
+
+  explainback: {
+    prompt: 'A colleague pastes you a 60-line stack trace and says "it just says NullPointerException, that tells me nothing". Explain what the trace actually is and how you would read it to find the cause. Five or six sentences.',
+    model: 'That trace is a photograph of the call stack at the moment it broke. Each line is one method call that was part-way through running, printed newest first, so the top line is exactly where the exception happened and the bottom is main. Reading it, I start at the top to see what threw, then scan down for the first line in our own package, because the frames above that are usually library code doing what we asked. That line tells me which of our methods handed something bad downwards. The values are not in the trace, so the next step is to look at what that method could have passed as null. Repeated identical lines mean recursion, and how many times they repeat tells me how deep it got.',
+    rubric: [
+      'Did you say the trace is the call stack at one instant?',
+      'Did you say the top line is where it threw and the bottom is main?',
+      'Did you give a practical reading strategy, not just the definition?',
+      'Did you mention that the trace shows methods but not values?',
+      'Did you make it sound like a map rather than a punishment?'
+    ]
+  },
+
+  cards: ['01-4-frame', '01-4-recursion-parts', '01-4-overflow', '01-4-trace-order'],
+
+  win: 'You can now read a stack trace as a picture of the call pile, write a recursion base case first, and explain why a missing base case and a data cycle produce the same error.',
+
+  nav: { prev: '01-3-control-flow.html', next: '01-5-classes-and-objects.html' }
+});
+</script>
+</body>
+</html>
