@@ -4,8 +4,7 @@ A repo that teaches you Java, data structures, algorithms and Spring by making
 you **do** things, then quizzing you on them, then bringing them back a few days
 later, right before you would have forgotten.
 
-Not a book. Not a tutorial you read once and lose. There is a reason for that,
-and it is the first thing worth knowing about this repo.
+https://akcosmic-ai.github.io/java-mastery-4life/
 
 ## Why this is built the way it is
 
