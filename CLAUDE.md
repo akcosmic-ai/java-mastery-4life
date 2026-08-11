@@ -48,6 +48,25 @@ is authored as data and cannot silently skip a beat.
 Also required per module: a leading **"Why this matters at my job"** paragraph
 tied to identity and access work, and a **Reading real code** exercise.
 
+## Hard rule: this repo is PUBLIC
+
+Akash works on an enterprise identity platform. **Nothing employer-specific may
+ever enter this repo.** No internal table or column names, no architecture,
+no client, vendor or hostname references, no walkthroughs of work source.
+
+- `site/banks/` holds 182 cards copied from his own `snotp-game` guide. Only the
+  four files whose header says "Generic Java only. No employer-specific content"
+  were copied, and each was scanned for employer, client, vendor and
+  internal-schema terms first. **Zero matches.**
+- `snotp-game`'s `legacy-bank.js` (302 platform-specific cards),
+  `sotp-quiz.html`, `sotp-mastery-guide.html` and sections 00-08, 11 and 12 are
+  **permanently excluded**. Do not offer to import them.
+- Note the trap: `snotp-game/99-reference/safety-scan.ps1` reports CLEAN, but it
+  only detects credentials, connection strings, internal hosts, private IPs,
+  keys and write-DDL. It has no concept of confidential architecture. A clean
+  scan is **not** clearance to publish.
+- Run the same scan over anything new before committing.
+
 ## Repo layout and conventions
 
 ```
@@ -62,6 +81,9 @@ site/assets/js/lesson.js     renders a lesson object into the ten beats
 site/lessons/<mm>-<n>-<slug>.html   one thin page per lesson: data + renderer call
 site/decks/module-<mm>.js    flashcards, pushes onto window.LAB_DECKS
 site/traces/module-<mm>.js   traces, assigns into window.LAB_TRACES
+site/banks/*.js              question banks, appending to one window.BANK
+site/assets/js/bank.js       registers the banks with the SM-2 scheduler
+site/drills/index.html       browse and drill the banks, filtered
 site/leetcode/               catalog page and its data
 code/pom.xml                 Maven parent, pinned plugin versions
 code/<mm>-<name>/            one Maven module per curriculum module
@@ -115,6 +137,13 @@ docs/                        cheat sheet and mental model per module
   successive good grades, ease rises 2.50 to 2.60, and failing a card resets it to
   1 day and drops ease to 2.40 with lapses incremented. It persists to
   `localStorage` under the key `jml.v1`.
+- The banks add **182 cards** in 4 topic decks: Java Core 95, Spring 30,
+  Concurrency 12, SQL 45. With Module 01's 24 that is **206 cards in one
+  scheduler**. Verified in Chrome that the queue interleaves correctly, rotating
+  `01, JC, SP, CO, SQ` rather than blocking by subject.
+- Bank cards set `raw: true` because their `q/a/why/think` contain deliberate
+  first-party HTML. 36 of them have `<code>` in the answer; verified these render
+  as real elements, not escaped brackets. Never set `raw` on outside input.
 - **Not verified:** whether `localStorage` works when the site is opened as a
   `file://` URL in his browser. The code degrades gracefully and shows a warning
   banner. Do not claim file:// persistence works.

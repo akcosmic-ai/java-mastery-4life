@@ -54,7 +54,16 @@ window.LAB_DECKS = window.LAB_DECKS || [];
           lesson: card.lesson,
           front: card.front,
           back: card.back,
-          code: card.code || null
+          code: card.code || null,
+          // The question banks add these. Module 01's flashcards leave them
+          // null. Renderers show them only when present, so one review runner
+          // handles both card shapes without knowing where a card came from.
+          why: card.why || null,
+          think: card.think || null,
+          tags: card.tags || [],
+          diff: card.diff || null,
+          topic: card.topic || null,
+          raw: card.raw === true
         });
       }
     }

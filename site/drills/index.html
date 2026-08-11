@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drills - Java Mastery Lab</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="../index.html">Java Mastery Lab</a>
+    <nav>
+      <a href="../index.html">Dashboard</a>
+      <a class="active" href="index.html">Drills</a>
+      <a href="../leetcode/index.html">LeetCode 100</a>
+      <a href="../method.html">The method</a>
+    </nav>
+  </header>
+
+  <h1>Drills</h1>
+  <p class="muted">182 questions on Java, Spring, concurrency and SQL. Every one has
+  the short answer, the mechanism behind it, and the habit to carry into the next
+  question. They share one review schedule with the Module 01 flashcards, so
+  anything you miss here comes back tomorrow.</p>
+
+  <div id="stats" class="card"></div>
+
+  <section class="card">
+    <h2>Pick a set</h2>
+    <label class="block" for="topic">Topic</label>
+    <select id="topic"></select>
+    <label class="block" for="sub">Section</label>
+    <select id="sub"></select>
+    <label class="block" for="diff">Difficulty</label>
+    <select id="diff">
+      <option value="all">Any</option>
+      <option value="1">1, warm up</option>
+      <option value="2">2, the useful middle</option>
+      <option value="3">3, the ones worth sweating</option>
+    </select>
+    <label class="block" for="q">Search the text and tags</label>
+    <input type="text" id="q" placeholder="try: erasure, hashCode, transaction, index">
+    <div class="row">
+      <button class="primary" id="drilldue">Drill the due ones</button>
+      <button id="drillall">Drill everything in this set</button>
+    </div>
+    <p class="small muted" id="setsize"></p>
+  </section>
+
+  <div id="session"></div>
+  <div id="list"></div>
+
+  <footer class="bottom">
+    <p>Written for generic Java, Spring and SQL only. Nothing here is specific to any
+    employer, and nothing that is may be added.</p>
+  </footer>
+
+</div>
+
+<script src="../assets/js/store.js"></script>
+<script src="../assets/js/srs.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../banks/java-oop.js"></script>
+<script src="../banks/java-lang.js"></script>
+<script src="../banks/spring-concurrency.js"></script>
+<script src="../banks/sql.js"></script>
+<script src="../assets/js/bank.js"></script>
+<script>
+(function () {
+  var esc = function (s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  };
+
+  // Bank text contains deliberate first-party HTML (<code>, <b>), so it is
+  // inserted as markup. Anything from outside this repo would be escaped.
+  var raw = function (s) { return String(s === null || s === undefined ? '' : s); };
+
+  LAB.progress.touchDay();
+
+  var elTopic = document.getElementById('topic');
+  var elSub = document.getElementById('sub');
+  var elDiff = document.getElementById('diff');
+  var elQ = document.getElementById('q');
+
+  /* ---------- filters ---------- */
+
+  function fillTopics() {
+    var topics = LAB.bank.distinct('topic');
+    var html = '<option value="all">All topics (' + LAB.bank.all().length + ')</option>';
+    for (var i = 0; i < topics.length; i++) {
+      var n = 0;
+      var all = LAB.bank.all();
+      for (var j = 0; j < all.length; j++) { if (all[j].topic === topics[i]) { n++; } }
+      html += '<option value="' + esc(topics[i]) + '">' + esc(topics[i]) + ' (' + n + ')</option>';
+    }
+    elTopic.innerHTML = html;
+  }
+
+  function fillSubs() {
+    var subs = LAB.bank.subsFor(elTopic.value);
+    var html = '<option value="all">All sections (' + subs.length + ')</option>';
+    for (var i = 0; i < subs.length; i++) {
+      html += '<option value="' + esc(subs[i]) + '">' + esc(subs[i]) + '</option>';
+    }
+    elSub.innerHTML = html;
+  }
+
+  function filtered() {
+    var all = LAB.bank.all();
+    var needle = elQ.value.trim().toLowerCase();
+    var out = [];
+    for (var i = 0; i < all.length; i++) {
+      var c = all[i];
+      if (elTopic.value !== 'all' && c.topic !== elTopic.value) { continue; }
+      if (elSub.value !== 'all' && c.sub !== elSub.value) { continue; }
+      if (elDiff.value !== 'all' && String(c.diff) !== elDiff.value) { continue; }
+      if (needle) {
+        var blob = (c.q + ' ' + c.a + ' ' + c.why + ' ' + c.think + ' ' +
+                    (c.tags || []).join(' ')).toLowerCase();
+        if (blob.indexOf(needle) === -1) { continue; }
+      }
+      out.push(c);
+    }
+    return out;
+  }
+
+  function dueOnly(cards) {
+    var s = LAB.store.read();
+    var today = LAB.store.today();
+    var out = [];
+    for (var i = 0; i < cards.length; i++) {
+      var st = s.cards[cards[i].id];
+      if (!st || LAB.store.compareDays(st.due, today) <= 0) { out.push(cards[i]); }
+    }
+    return out;
+  }
+
+  /* ---------- stats ---------- */
+
+  function renderStats() {
+    var c = LAB.bank.counts();
+    var html = '<div class="grid g3">' +
+      '<div class="stat"><span class="n">' + c.total + '</span><span class="k">questions</span></div>' +
+      '<div class="stat"><span class="n">' + c.due + '</span><span class="k">due now</span></div>' +
+      '<div class="stat"><span class="n">' + c.seen + '</span><span class="k">seen at least once</span></div>' +
+      '</div>';
+
+    html += '<h3>By topic</h3>';
+    for (var t in c.byTopic) {
+      if (!Object.prototype.hasOwnProperty.call(c.byTopic, t)) { continue; }
+      var b = c.byTopic[t];
+      var pct = b.total ? Math.round((b.seen / b.total) * 100) : 0;
+      html += '<p class="small" style="margin:.5rem 0 .2rem">' + esc(t) + ' &middot; ' +
+              b.seen + ' of ' + b.total + '</p>' +
+              '<div class="bar"><i style="width:' + pct + '%"></i></div>';
+    }
+    document.getElementById('stats').innerHTML = html;
+  }
+
+  /* ---------- a drill session ---------- */
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function startSession(cards, label) {
+    if (!cards.length) {
+      document.getElementById('session').innerHTML =
+        '<div class="card"><p>Nothing to drill in that set. If you filtered to the due ' +
+        'ones and got nothing, everything here is still inside its schedule, which is ' +
+        'the result you want.</p></div>';
+      return;
+    }
+
+    var queue = shuffle(cards.slice());
+    var i = 0;
+    var graded = 0;
+    var el = document.getElementById('session');
+    document.getElementById('list').innerHTML = '';
+
+    function draw() {
+      if (i >= queue.length) {
+        el.innerHTML = '<div class="card"><h2>Set finished</h2>' +
+          '<div class="fb ok"><b>' + graded + ' graded</b>Each one you marked below ' +
+          '"Good" is now scheduled sooner, and each one above it is pushed further out. ' +
+          'That is the schedule tuning itself to you.</div>' +
+          '<div class="row"><button class="primary" data-act="again">Another set</button></div></div>';
+        el.querySelector('[data-act="again"]').onclick = function () {
+          el.innerHTML = '';
+          renderStats();
+          renderList();
+        };
+        renderStats();
+        return;
+      }
+
+      var c = queue[i];
+      var st = LAB.srs.stateFor(c.id);
+
+      el.innerHTML =
+        '<div class="card">' +
+        '<p class="small muted">' + esc(label) + ' &middot; ' + (i + 1) + ' of ' + queue.length +
+        ' &middot; ' + esc(c.topic) + ' / ' + esc(c.sub) +
+        ' &middot; difficulty ' + c.diff + ' of 3 &middot; ' + esc(LAB.srs.describe(st)) + '</p>' +
+        '<div class="beat"><span class="beat-label">question</span><p><b>' + raw(c.q) + '</b></p>' +
+        '<div id="ans"></div></div>' +
+        '<div class="row" id="ctl">' +
+        '<button class="primary" data-act="show">Show the answer</button>' +
+        '<button data-act="skip">Skip</button>' +
+        '<button data-act="stop">Stop</button>' +
+        '</div></div>';
+
+      el.querySelector('[data-act="show"]').onclick = function () {
+        document.getElementById('ans').innerHTML =
+          '<div class="fb hm"><b>Answer</b>' + raw(c.a) + '</div>' +
+          (c.why ? '<div class="fb"><b>Why</b>' + raw(c.why) + '</div>' : '') +
+          (c.think ? '<div class="fb ok"><b>Next time</b>' + raw(c.think) + '</div>' : '') +
+          (c.tags && c.tags.length
+            ? '<div class="tags">' + c.tags.map(function (t) {
+                return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>'
+            : '');
+
+        document.getElementById('ctl').innerHTML =
+          '<button data-act="g" data-q="1">Missed it</button>' +
+          '<button data-act="g" data-q="3">Hard</button>' +
+          '<button data-act="g" data-q="4">Good</button>' +
+          '<button data-act="g" data-q="5">Easy</button>';
+
+        var btns = document.querySelectorAll('#ctl [data-act="g"]');
+        for (var b = 0; b < btns.length; b++) {
+          btns[b].onclick = function (ev) {
+            LAB.srs.review(c.id, Number(ev.target.getAttribute('data-q')));
+            graded++;
+            i++;
+            draw();
+          };
+        }
+      };
+
+      el.querySelector('[data-act="skip"]').onclick = function () { i++; draw(); };
+      el.querySelector('[data-act="stop"]').onclick = function () {
+        el.innerHTML = '';
+        renderStats();
+        renderList();
+      };
+    }
+
+    draw();
+  }
+
+  /* ---------- browse ---------- */
+
+  function renderList() {
+    var cards = filtered();
+    document.getElementById('setsize').textContent =
+      cards.length + ' question' + (cards.length === 1 ? '' : 's') + ' in this set, ' +
+      dueOnly(cards).length + ' of them due now.';
+
+    if (!cards.length) {
+      document.getElementById('list').innerHTML =
+        '<div class="card"><p>Nothing matches. Clear the search box or widen the topic.</p></div>';
+      return;
+    }
+
+    // Browsing is deliberately second to drilling. Reading the answers is the
+    // weaker activity, so it is below the drill buttons rather than above them.
+    var html = '<h2>Browse the set</h2><p class="small muted">Reading these is much ' +
+               'weaker than being asked them. Use this to look something up, not to study.</p>';
+
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      var st = LAB.srs.stateFor(c.id);
+      html += '<details class="hint"><summary>' +
+              '<span class="tag ' + (c.diff === 1 ? 'easy' : (c.diff === 3 ? 'hard' : 'med')) + '">' +
+              c.diff + '</span>&nbsp; ' + esc(c.sub) + ': ' + esc(stripTags(c.q)).slice(0, 90) +
+              '</summary>' +
+              '<p><b>' + raw(c.q) + '</b></p>' +
+              '<div class="fb hm"><b>Answer</b>' + raw(c.a) + '</div>' +
+              (c.why ? '<div class="fb"><b>Why</b>' + raw(c.why) + '</div>' : '') +
+              (c.think ? '<div class="fb ok"><b>Next time</b>' + raw(c.think) + '</div>' : '') +
+              '<p class="small muted">' + esc(c.id) + ' &middot; ' + esc(LAB.srs.describe(st)) + '</p>' +
+              '</details>';
+    }
+    document.getElementById('list').innerHTML = html;
+  }
+
+  function stripTags(s) {
+    return String(s || '').replace(/<[^>]*>/g, '');
+  }
+
+  /* ---------- wire up ---------- */
+
+  fillTopics();
+  fillSubs();
+  renderStats();
+  renderList();
+
+  elTopic.onchange = function () { fillSubs(); renderList(); };
+  elSub.onchange = renderList;
+  elDiff.onchange = renderList;
+  elQ.oninput = renderList;
+
+  document.getElementById('drilldue').onclick = function () {
+    startSession(dueOnly(filtered()), 'due only');
+  };
+  document.getElementById('drillall').onclick = function () {
+    startSession(filtered(), 'whole set');
+  };
+})();
+</script>
+</body>
+</html>

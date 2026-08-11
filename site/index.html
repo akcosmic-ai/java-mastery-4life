@@ -13,6 +13,7 @@
     <a class="brand" href="index.html">Java Mastery Lab</a>
     <nav>
       <a class="active" href="index.html">Dashboard</a>
+      <a href="drills/index.html">Drills</a>
       <a href="leetcode/index.html">LeetCode 100</a>
       <a href="method.html">The method</a>
     </nav>
@@ -29,6 +30,8 @@
   <section class="card" id="review"></section>
 
   <section class="card" id="lessons"></section>
+
+  <section class="card" id="drills"></section>
 
   <h2>Modules</h2>
   <section class="card" id="modules"></section>
@@ -60,6 +63,15 @@
 <script src="assets/js/quiz.js"></script>
 <script src="assets/js/curriculum.js"></script>
 <script src="decks/module-01.js"></script>
+<!-- The question banks. Each file appends to one shared window.BANK, and
+     bank.js then registers them with the same scheduler as the flashcards
+     above, so a single review queue covers everything. Order matters: the
+     data files must load before bank.js. -->
+<script src="banks/java-oop.js"></script>
+<script src="banks/java-lang.js"></script>
+<script src="banks/spring-concurrency.js"></script>
+<script src="banks/sql.js"></script>
+<script src="assets/js/bank.js"></script>
 <script src="assets/js/dashboard.js"></script>
 <script>LAB.dashboard.boot();</script>
 </body>

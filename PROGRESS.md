@@ -70,6 +70,24 @@ Not built yet.
 
 Not built yet.
 
+## Drills: 182 questions, available now
+
+Not a module, and not gated behind one. Usable today, at
+`site/drills/index.html`. Cards graded here go into the same review queue as the
+Module 01 flashcards, so the dashboard count covers both.
+
+| Topic | Cards | Sections | Seen them all once? |
+|---|---|---|---|
+| Java Core | 95 | 23 | [ ] |
+| Spring | 30 | 15 | [ ] |
+| Concurrency | 12 | | [ ] |
+| SQL | 45 | 12 | [ ] |
+
+Written by you in August 2026 and copied in unchanged. Every card carries the
+short answer, the mechanism, and the habit for next time. The `why` and the
+`next time` are the parts that make a card pay off on a question it was not
+written for, so do not skip past them to the answer.
+
 ## Module 10: LeetCode 100
 
 Catalog is browsable at `site/leetcode/index.html`. Per-problem hints and

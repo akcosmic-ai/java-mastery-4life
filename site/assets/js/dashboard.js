@@ -19,9 +19,34 @@ LAB.esc = LAB.esc || function (s) {
     renderWarning();
     renderStats();
     renderReview();
+    renderDrills();
     renderModules();
     renderConfidence();
     wireData();
+  }
+
+  /* The question banks, if they have been loaded on this page. Kept optional so
+     a page that does not include them still works. */
+  function renderDrills() {
+    var el = document.getElementById('drills');
+    if (!el) { return; }
+    if (!LAB.bank) { el.style.display = 'none'; return; }
+
+    var c = LAB.bank.counts();
+    var rows = '';
+    for (var t in c.byTopic) {
+      if (!Object.prototype.hasOwnProperty.call(c.byTopic, t)) { continue; }
+      rows += '<tr><td>' + esc(t) + '</td><td>' + c.byTopic[t].seen + ' of ' +
+              c.byTopic[t].total + '</td></tr>';
+    }
+
+    el.innerHTML =
+      '<h2>Drills</h2>' +
+      '<p>' + c.total + ' questions on Java, Spring, concurrency and SQL. Each one gives ' +
+      'you the answer, the mechanism behind it, and the habit to carry forward. ' +
+      'They share this review schedule, so the queue above already mixes them in.</p>' +
+      '<table><tr><th>Topic</th><th>Seen</th></tr>' + rows + '</table>' +
+      '<div class="row"><a class="btn primary" href="drills/index.html">Open the drills</a></div>';
   }
 
   function renderWarning() {
@@ -90,22 +115,33 @@ LAB.esc = LAB.esc || function (s) {
       }
 
       var item = queue[i];
+      var c = item.card;
       var overdue = LAB.store.compareDays(item.dueDay, LAB.store.today()) < 0;
+
+      // Bank cards carry intentional first-party HTML. Module 01 cards are
+      // plain text and must be escaped. `raw` decides which.
+      var txt = function (s) { return c.raw ? String(s == null ? '' : s) : esc(s); };
 
       el.innerHTML =
         '<h2>Due for review</h2>' +
         '<p class="small muted">Card ' + (i + 1) + ' of ' + queue.length +
-        ' &middot; module ' + esc(item.card.module) + ', lesson ' + esc(item.card.lesson) +
-        (overdue ? ' &middot; overdue since ' + esc(item.dueDay) : '') + '</p>' +
-        '<div class="card tight"><p><b>' + esc(item.card.front) + '</b></p>' +
-        (item.card.code ? '<pre class="scrollx"><code>' + esc(item.card.code) + '</code></pre>' : '') +
+        ' &middot; ' + esc(c.moduleTitle) + ', ' + esc(c.lesson) +
+        (c.diff ? ' &middot; difficulty ' + c.diff + ' of 3' : '') +
+        (overdue ? ' &middot; overdue since ' + esc(c.dueDay || item.dueDay) : '') + '</p>' +
+        '<div class="card tight"><p><b>' + txt(c.front) + '</b></p>' +
+        (c.code ? '<pre class="scrollx"><code>' + esc(c.code) + '</code></pre>' : '') +
         '<div id="ans"></div></div>' +
         '<div class="row" id="ctl"><button class="primary" data-act="show">Show the answer</button>' +
         '<button data-act="skip">Skip for now</button></div>';
 
       el.querySelector('[data-act="show"]').onclick = function () {
-        document.getElementById('ans').innerHTML =
-          '<div class="fb hm"><b>Answer</b>' + esc(item.card.back) + '</div>';
+        var ans = '<div class="fb hm"><b>Answer</b>' + txt(c.back) + '</div>';
+        // The why and the habit are the parts that make a card pay off on a
+        // question it was not written for, so they are shown every time rather
+        // than hidden behind another click.
+        if (c.why) { ans += '<div class="fb"><b>Why</b>' + txt(c.why) + '</div>'; }
+        if (c.think) { ans += '<div class="fb ok"><b>Next time</b>' + txt(c.think) + '</div>'; }
+        document.getElementById('ans').innerHTML = ans;
         document.getElementById('ctl').innerHTML =
           '<button data-act="g" data-q="1">Missed it</button>' +
           '<button data-act="g" data-q="3">Hard</button>' +

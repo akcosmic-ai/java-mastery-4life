@@ -30,13 +30,24 @@ attention on "what am I supposed to do here" and spend it on the actual Java.
 ## What is in here
 
 ```
-site/    the interactive guide. Open it in a browser. No install, no build step.
-code/    the real runnable Java. Every exercise is a failing test you make pass.
-docs/    one cheat sheet and one mental model per module.
+site/         the interactive guide. Open it in a browser. No install, no build step.
+site/drills/  182 questions on Java, Spring, concurrency and SQL
+site/leetcode/ 100 problems in 18 patterns
+code/         the real runnable Java. Every exercise is a failing test you make pass.
+docs/         one cheat sheet and one mental model per module.
 PROGRESS.md   your checklist and what is due for review.
 SETUP.md      how to install the two things you need, if you have nothing.
 CLAUDE.md     instructions for the AI that builds the next module.
 ```
+
+**Two things you can do today, before any more modules exist:**
+
+- **Drills.** 182 questions, each with the short answer, the mechanism behind it,
+  and the habit to carry into the next question. Filter by topic, section or
+  difficulty and drill a set. They share one review schedule with the lessons.
+- **LeetCode 100.** The pattern map and a tracker.
+
+Both are already useful on their own, so waiting for module 02 does not block you.
 
 ## Start in the next two minutes
 
