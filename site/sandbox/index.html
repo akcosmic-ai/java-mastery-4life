@@ -33,7 +33,9 @@
 
   <div id="editor"></div>
 
-  <div id="ac" class="acbar"></div>
+  <p class="small muted" style="margin:.4rem 0 0">Suggestions appear right at the cursor
+  as you type. Try <code>System.</code> or <code>Math.</code> Arrow keys to choose,
+  Enter or Tab to accept, Escape to dismiss. On a phone, just tap one.</p>
 
   <div class="row" id="snips"></div>
 
@@ -91,7 +93,44 @@
   </section>
 
   <section class="card">
-    <h2>When you want a real compiler</h2>
+    <h2>Run it on a real compiler: JDoodle</h2>
+    <p><a href="https://www.jdoodle.com/" target="_blank" rel="noopener">JDoodle</a> is a
+    better fit than most options here, for one specific reason: it compiles on
+    <b>their server</b>, so there is no huge WebAssembly runtime to download. That makes
+    it usable on a phone. Basic embeds are free with a JDoodle account and are three
+    lines of HTML.</p>
+
+    <p class="small">The honest tradeoffs: it needs internet, your code is sent to
+    their servers to be compiled, the free tier carries their branding and has daily
+    limits, and removing the branding needs a paid plan. For study code none of that is
+    a problem, but you should know it rather than discover it.</p>
+
+    <p class="small"><b>Nothing loads until you ask.</b> Paste your own embed id below
+    and press the button. Until then this page makes no request to anyone, which is why
+    the id is not baked into the file.</p>
+
+    <label class="block" for="jdid">Your JDoodle embed id</label>
+    <input type="text" id="jdid" placeholder="paste the id from your JDoodle embed">
+    <div class="row">
+      <button class="primary" id="jdload">Load the real compiler</button>
+      <button id="jdclear">Forget it</button>
+    </div>
+    <div id="jdframe"></div>
+
+    <details class="hint">
+      <summary>How to get an embed id, once</summary>
+      <ol class="small">
+        <li>Make a free account at <a href="https://www.jdoodle.com/" target="_blank" rel="noopener">jdoodle.com</a>. I cannot create an account for you.</li>
+        <li>Go to their Embed section and create a <b>basic embed</b>, language Java.</li>
+        <li>They give you a snippet containing an id that looks like a long hyphenated string. Paste just that id above.</li>
+      </ol>
+      <p class="small muted">It is stored only in this browser, alongside your other
+      progress, and moves with the Export button on the dashboard.</p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>The other option: SnapCode</h2>
     <p><a href="https://reportmill.com/SnapCode/" target="_blank" rel="noopener">SnapCode</a>
     is a genuine Java IDE that runs in a browser: it compiles and executes real Java
     using CheerpJ, a Java virtual machine compiled to WebAssembly. It is free and aimed
@@ -207,22 +246,38 @@
     .t-fn  { color: #1a4fbf; }
   }
 
-  .acbar {
-    display: flex;
-    gap: .35rem;
-    overflow-x: auto;
-    padding: .45rem 0;
-    min-height: 2.6rem;
+  /* The suggestion list, floated at the caret. Positioned by jedit.js inside
+     .jedit-scroll, which is the positioned ancestor. */
+  .jedit-pop {
+    position: absolute;
+    z-index: 20;
+    max-height: 12rem;
+    overflow-y: auto;
+    min-width: 11rem;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+    padding: .2rem;
   }
-  .acbar button {
-    min-height: 36px;
-    padding: .3rem .55rem;
+  .jedit-opt {
+    display: block;
+    width: 100%;
+    text-align: left;
+    min-height: 34px;
+    padding: .3rem .5rem;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text);
     font-family: ui-monospace, Menlo, Consolas, monospace;
-    font-size: .78rem;
+    font-size: .8rem;
     white-space: nowrap;
-    flex: 0 0 auto;
+    cursor: pointer;
   }
-  .acbar .achint { color: var(--muted); font-size: .78rem; align-self: center; }
+  .jedit-opt.on { background: var(--accent-dim); color: var(--text); }
+  .jedit-opt:hover { background: var(--accent-dim); }
+  .achint { color: var(--muted); font-size: .78rem; align-self: center; }
   #snips button { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .76rem; min-height: 36px; }
   #out { min-height: 7rem; margin-bottom: 1rem; }
   .errline { color: var(--red); }
@@ -240,11 +295,13 @@
   };
 
   var outEl = document.getElementById('out');
-  var acEl = document.getElementById('ac');
 
   var ed = LAB.jedit.mount(document.getElementById('editor'), {
     minLines: 16,
-    onChange: function () { renderAc(); save(ta.value); }
+    // The editor asks US what to suggest, and positions the list at the caret
+    // itself. All this has to do is decide what the words are.
+    complete: function (ctx) { return suggestions(ctx.text, ctx.caret); },
+    onChange: function () { save(ta.value); }
   });
   var ta = ed.textarea;
 
@@ -298,8 +355,8 @@
     'Map', 'HashMap', 'IllegalArgumentException'
   ];
 
-  function context() {
-    var upto = ta.value.slice(0, ta.selectionStart);
+  function context(text, caret) {
+    var upto = text.slice(0, caret);
     var m = /([A-Za-z_$][A-Za-z0-9_$]*(?:\s*\.\s*[A-Za-z_$][A-Za-z0-9_$]*)*)\.([A-Za-z_$][A-Za-z0-9_$]*)?$/.exec(upto);
     if (m) { return { receiver: m[1].replace(/\s+/g, ''), prefix: m[2] || '' }; }
     var w = /([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(upto);
@@ -307,13 +364,15 @@
     return { receiver: null, prefix: '' };
   }
 
-  function suggestions() {
-    var c = context();
+  function suggestions(text, caret) {
+    var c = context(text, caret);
     var pool;
     if (c.receiver !== null) {
       pool = MEMBERS[c.receiver] || COMMON;
     } else {
-      if (!c.prefix) { return { list: [], prefix: '' }; }
+      // Do not pop up after one character: at that point almost everything
+      // matches and the list is noise sitting on top of your code.
+      if (c.prefix.length < 2) { return { list: [], prefix: c.prefix }; }
       pool = WORDS;
     }
     var p = c.prefix.toLowerCase();
@@ -321,38 +380,9 @@
     if (!hits.length && c.receiver !== null) {
       hits = COMMON.filter(function (x) { return x.toLowerCase().indexOf(p) === 0; });
     }
+    // Exact single match already typed in full is not worth offering.
+    if (hits.length === 1 && hits[0].toLowerCase() === p) { return { list: [], prefix: c.prefix }; }
     return { list: hits.slice(0, 10), prefix: c.prefix };
-  }
-
-  function renderAc() {
-    var s = suggestions();
-    if (!s.list.length) {
-      acEl.innerHTML = '<span class="achint">Suggestions appear here. Try typing ' +
-                       '<code>System.</code> or <code>Math.</code></span>';
-      return;
-    }
-    acEl.innerHTML = s.list.map(function (x) {
-      return '<button data-ins="' + esc(x) + '" data-pre="' + esc(s.prefix) + '">' + esc(x) + '</button>';
-    }).join('');
-    var btns = acEl.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].onclick = function (ev) {
-        var b = ev.target.closest('button');
-        insert(b.getAttribute('data-ins'), b.getAttribute('data-pre'));
-      };
-    }
-  }
-
-  function insert(text, prefix) {
-    var at = ta.selectionStart;
-    var before = ta.value.slice(0, at - prefix.length);
-    var after = ta.value.slice(at);
-    var caretInside = text.slice(-2) === '()';
-    ta.value = before + text + after;
-    var pos = before.length + text.length - (caretInside ? 1 : 0);
-    ta.focus();
-    ta.setSelectionRange(pos, pos);
-    changed();
   }
 
   /* ---------- snippets, the mobile shortcut ---------- */
@@ -403,7 +433,7 @@
      listener does not fire for that, so the highlight has to be refreshed here. */
   function changed() {
     ed.refresh();
-    renderAc();
+    ed.closeSuggestions();
     save(ta.value);
   }
 
@@ -411,13 +441,10 @@
 
   ta.value = load();
   ed.refresh();
-  renderAc();
   renderSnips();
 
-  ta.addEventListener('click', renderAc);
-  ta.addEventListener('keyup', function (e) {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') { renderAc(); }
-  });
+  // The editor remeasures character width lazily; a resize can change it.
+  window.addEventListener('resize', function () { ed.remeasure(); });
 
   ta.addEventListener('keydown', function (e) {
     // Tab must indent rather than leave the editor.
@@ -470,6 +497,55 @@
     outEl.innerHTML = '<span class="achint">Loaded "' + esc(ex.title) + '". ' +
                       esc(ex.note || '') + ' Press Run.</span>';
     sel.value = '';
+  };
+
+  /* ---------- the optional JDoodle embed ----------
+     The iframe is created only when the button is pressed, and only if an id has
+     been supplied. That way the published page makes no third-party request on
+     load, and the id never has to live in the repository. */
+
+  var jdIdEl = document.getElementById('jdid');
+  var jdFrame = document.getElementById('jdframe');
+
+  function jdSavedId() {
+    var s = LAB.store.read();
+    return (s.sandbox && s.sandbox.jdoodleId) || '';
+  }
+
+  jdIdEl.value = jdSavedId();
+
+  document.getElementById('jdload').onclick = function () {
+    // Accept either the bare id or a whole pasted snippet, and pull the id out.
+    var raw = jdIdEl.value.trim();
+    var m = /([0-9a-f]{8}-[0-9a-f-]{8,})/i.exec(raw) || /([A-Za-z0-9_-]{8,})\s*$/.exec(raw);
+    var id = m ? m[1] : '';
+
+    if (!id) {
+      jdFrame.innerHTML = '<div class="fb no"><b>No id found</b>Paste the embed id, or ' +
+        'the whole snippet JDoodle gave you and I will pull the id out of it.</div>';
+      return;
+    }
+
+    LAB.store.update(function (s) {
+      if (!s.sandbox) { s.sandbox = {}; }
+      s.sandbox.jdoodleId = id;
+    });
+
+    jdFrame.innerHTML =
+      '<div class="fb hm"><b>Loading from jdoodle.com</b>Your code is compiled on their ' +
+      'servers, so this needs internet. The sandbox above keeps working without it.</div>' +
+      '<iframe title="JDoodle Java compiler" style="width:100%;height:520px;border:1px solid var(--line);' +
+      'border-radius:10px;margin-top:.6rem" ' +
+      'src="https://www.jdoodle.com/embed/v1/' + encodeURIComponent(id) + '" ' +
+      'referrerpolicy="no-referrer" loading="lazy"></iframe>' +
+      '<p class="small muted">Copy your code from the sandbox above into it. They are ' +
+      'separate editors on purpose: one is yours and offline, one is theirs and online.</p>';
+  };
+
+  document.getElementById('jdclear').onclick = function () {
+    LAB.store.update(function (s) { if (s.sandbox) { delete s.sandbox.jdoodleId; } });
+    jdIdEl.value = '';
+    jdFrame.innerHTML = '<p class="small muted">Forgotten. Nothing external is loaded.</p>';
   };
 
   document.getElementById('forlaptop').onclick = function () {

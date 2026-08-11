@@ -143,9 +143,49 @@ window.LAB = window.LAB || {};
     return out + '\n';
   }
 
+  /* ---------- caret geometry ----------
+   * To float a suggestion list at the caret we need the caret's pixel position.
+   * The usual trick is a hidden mirror div that duplicates every style, which is
+   * fiddly and easy to get subtly wrong. Because this editor is monospaced with
+   * zero letter-spacing, there is a much simpler exact answer: measure ONE
+   * character, then the caret is at column times character-width. */
+  function metrics(hl) {
+    var probe = document.createElement('span');
+    probe.textContent = 'MMMMMMMMMM';
+    probe.style.position = 'absolute';
+    probe.style.visibility = 'hidden';
+    probe.style.whiteSpace = 'pre';
+    hl.appendChild(probe);
+    var r = probe.getBoundingClientRect();
+    var cw = r.width / 10;
+    hl.removeChild(probe);
+
+    var cs = getComputedStyle(hl);
+    var lh = parseFloat(cs.lineHeight);
+    if (!lh || isNaN(lh)) { lh = parseFloat(cs.fontSize) * 1.55; }
+    return { charWidth: cw, lineHeight: lh, padLeft: parseFloat(cs.paddingLeft), padTop: parseFloat(cs.paddingTop) };
+  }
+
+  /** Caret index to line and visual column, expanding tabs to the tab stop. */
+  function lineCol(text, index, tabSize) {
+    var line = 0;
+    var col = 0;
+    for (var i = 0; i < index; i++) {
+      var ch = text[i];
+      if (ch === '\n') { line++; col = 0; }
+      else if (ch === '\t') { col += tabSize - (col % tabSize); }
+      else { col++; }
+    }
+    return { line: line, col: col };
+  }
+
   /**
    * Turn a container into an editor.
    * Returns { textarea, refresh } so the page keeps driving everything else.
+   *
+   * Pass `complete` to get a suggestion list floating AT THE CARET:
+   *   complete(ctx) -> { list: [string], prefix: string }
+   * where ctx is { text, caret, receiver, prefix }.
    */
   function mount(container, opts) {
     opts = opts || {};
@@ -158,12 +198,116 @@ window.LAB = window.LAB || {};
       '<textarea class="jedit-input" spellcheck="false" autocapitalize="off" ' +
       'autocorrect="off" autocomplete="off" translate="no" wrap="off" ' +
       'aria-label="' + (opts.label || 'Java source code') + '"></textarea>' +
+      '<div class="jedit-pop" hidden></div>' +
       '</div>';
 
     var gutter = container.querySelector('.jedit-gutter');
     var hl = container.querySelector('.jedit-hl');
     var ta = container.querySelector('.jedit-input');
     var scroll = container.querySelector('.jedit-scroll');
+    var pop = container.querySelector('.jedit-pop');
+
+    var M = null;
+    var items = [];
+    var sel = 0;
+    var prefix = '';
+    var open = false;
+
+    function closePop() {
+      open = false;
+      pop.hidden = true;
+      pop.innerHTML = '';
+    }
+
+    function accept(i) {
+      var text = items[i];
+      if (text === undefined) { return; }
+      var at = ta.selectionStart;
+      var before = ta.value.slice(0, at - prefix.length);
+      var after = ta.value.slice(at);
+      // Land the caret inside the parentheses, which is what you want next.
+      var inside = text.slice(-2) === '()';
+      ta.value = before + text + after;
+      var pos = before.length + text.length - (inside ? 1 : 0);
+      closePop();
+      ta.focus();
+      ta.setSelectionRange(pos, pos);
+      refresh();
+      if (opts.onChange) { opts.onChange(); }
+    }
+
+    function showPop() {
+      if (!opts.complete) { return; }
+      if (!M) { M = metrics(hl); }
+
+      var caret = ta.selectionStart;
+      // Only offer suggestions when there is no selection, otherwise accepting
+      // one would silently delete the selected text.
+      if (ta.selectionEnd !== caret) { return closePop(); }
+
+      var res = opts.complete({ text: ta.value, caret: caret }) || { list: [], prefix: '' };
+      items = res.list || [];
+      prefix = res.prefix || '';
+      if (!items.length) { return closePop(); }
+
+      sel = 0;
+      pop.innerHTML = items.map(function (x, i) {
+        return '<button type="button" class="jedit-opt' + (i === 0 ? ' on' : '') +
+               '" data-i="' + i + '">' + esc(x) + '</button>';
+      }).join('');
+
+      var cs = getComputedStyle(hl);
+      var tabSize = parseInt(cs.tabSize, 10) || 4;
+      var lc = lineCol(ta.value, caret - prefix.length, tabSize);
+
+      var left = M.padLeft + lc.col * M.charWidth - ta.scrollLeft;
+      var top = M.padTop + (lc.line + 1) * M.lineHeight - ta.scrollTop;
+
+      pop.hidden = false;
+      open = true;
+
+      // Keep it inside the editor horizontally.
+      var maxLeft = scroll.clientWidth - pop.offsetWidth - 8;
+      pop.style.left = Math.max(4, Math.min(left, maxLeft)) + 'px';
+
+      // On a phone the soft keyboard owns the bottom of the screen, so if the
+      // caret sits low in the viewport the list goes ABOVE the line instead.
+      var caretViewportY = ta.getBoundingClientRect().top + top;
+      if (caretViewportY + pop.offsetHeight + 24 > window.innerHeight) {
+        pop.style.top = Math.max(0, top - M.lineHeight - pop.offsetHeight) + 'px';
+      } else {
+        pop.style.top = top + 'px';
+      }
+
+      var btns = pop.querySelectorAll('.jedit-opt');
+      for (var i = 0; i < btns.length; i++) {
+        // mousedown, not click: click fires after the textarea has already lost
+        // focus and the caret position we need has been discarded.
+        btns[i].addEventListener('mousedown', function (ev) {
+          ev.preventDefault();
+          accept(Number(ev.currentTarget.getAttribute('data-i')));
+        });
+      }
+    }
+
+    function move(delta) {
+      sel = (sel + delta + items.length) % items.length;
+      var btns = pop.querySelectorAll('.jedit-opt');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].className = 'jedit-opt' + (i === sel ? ' on' : '');
+      }
+      if (btns[sel] && btns[sel].scrollIntoView) { btns[sel].scrollIntoView({ block: 'nearest' }); }
+    }
+
+    ta.addEventListener('keydown', function (e) {
+      if (!open) { return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); move(1); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); accept(sel); return; }
+      if (e.key === 'Escape') { e.preventDefault(); closePop(); return; }
+    }, true);   // capture, so it beats the page's own Tab and Enter handling
+
+    ta.addEventListener('blur', function () { window.setTimeout(closePop, 120); });
 
     function refresh() {
       var text = ta.value;
@@ -187,10 +331,21 @@ window.LAB = window.LAB || {};
       gutter.scrollTop = ta.scrollTop;
     }
 
-    ta.addEventListener('input', function () { refresh(); if (opts.onChange) { opts.onChange(); } });
-    ta.addEventListener('scroll', syncScroll);
+    ta.addEventListener('input', function () {
+      refresh();
+      showPop();
+      if (opts.onChange) { opts.onChange(); }
+    });
+    ta.addEventListener('scroll', function () { syncScroll(); closePop(); });
+    ta.addEventListener('click', function () { closePop(); });
 
-    return { textarea: ta, refresh: refresh, highlight: highlight };
+    return {
+      textarea: ta,
+      refresh: refresh,
+      highlight: highlight,
+      closeSuggestions: closePop,
+      remeasure: function () { M = null; }
+    };
   }
 
   LAB.jedit = { mount: mount, highlight: highlight };
