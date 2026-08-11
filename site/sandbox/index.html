@@ -29,6 +29,41 @@
   <div id="embed"></div>
 
   <section class="card">
+    <h2>Templates</h2>
+    <p class="small muted">Tap one to copy it, then paste it into the editor above.
+    The <b>permanent</b> fix is to make the first one your embed's default code, which
+    is a setting in your JDoodle account. Instructions are at the bottom of this card.</p>
+    <div id="templates"></div>
+    <details class="hint">
+      <summary>Make a template load automatically, once</summary>
+      <ol class="small">
+        <li>Sign in at <a href="https://www.jdoodle.com/" target="_blank" rel="noopener">jdoodle.com</a> and open your <b>Embed</b> settings.</li>
+        <li>Edit embed <code>d52e1e143b5cc3fc</code>.</li>
+        <li>Paste the skeleton into its <b>default code</b> or <b>initial code</b> field and save.</li>
+      </ol>
+      <p class="small muted">After that the editor opens with it already there, every
+      time, on every device. I cannot set that from here: it lives in your account,
+      not in this repo.</p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Suggestions</h2>
+    <p class="small">Two ways to get them, and it is worth knowing which is which.</p>
+    <ul class="small">
+      <li><b>Inside the editor</b>, try <kbd>Ctrl</kbd> + <kbd>Space</kbd>. JDoodle's
+      editor has its own completion, and that shortcut is the usual trigger. It is
+      their feature, not mine, so I cannot change or guarantee it.</li>
+      <li><b>Below</b>, because I cannot reach into their editor. Search the API,
+      tap to copy, paste it in. Slower than typing, but it answers "what was that
+      method called again", which is the question that actually stops you.</li>
+    </ul>
+    <label class="block" for="apiq">Search the Java API</label>
+    <input type="text" id="apiq" placeholder="print, substring, sort, map, parse, random">
+    <div id="api"></div>
+  </section>
+
+  <section class="card">
     <h2>What changed, and what it costs</h2>
     <p>This page used to run a Java interpreter written for this repo. It worked
     offline and never sent your code anywhere, but it only covered a teaching subset:
@@ -177,7 +212,279 @@ java -cp 01-java-foundations/target/classes lab.foundations.Playground</code></p
     };
   }
 
+  /* ---------- copy to clipboard ----------
+     The async Clipboard API needs a secure context, so it works on the Pages URL
+     but not always over plain http or from a file. The textarea fallback covers
+     those, otherwise the buttons would silently do nothing in exactly the setup
+     used for local testing. */
+  function copy(text, btn) {
+    function done(ok) {
+      var was = btn.textContent;
+      btn.textContent = ok ? 'copied' : 'press and hold to copy';
+      window.setTimeout(function () { btn.textContent = was; }, 1400);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallback(); });
+      return;
+    }
+    fallback();
+
+    function fallback() {
+      try {
+        var t = document.createElement('textarea');
+        t.value = text;
+        t.setAttribute('readonly', '');
+        t.style.position = 'fixed';
+        t.style.opacity = '0';
+        document.body.appendChild(t);
+        t.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(t);
+        done(ok);
+      } catch (e) { done(false); }
+    }
+  }
+
+  /* ---------- templates ---------- */
+
+  var TEMPLATES = [
+    {
+      name: 'The skeleton',
+      why: 'Make this your embed default. Every Java program needs a class and this exact main signature.',
+      code:
+        'public class Main {\n' +
+        '    public static void main(String[] args) {\n' +
+        '        System.out.println("Hello, Akash!");\n' +
+        '    }\n' +
+        '}'
+    },
+    {
+      name: 'With a method to call',
+      why: 'The shape of nearly every exercise here: a method to write, and a main that exercises it.',
+      code:
+        'public class Main {\n' +
+        '\n' +
+        '    static String classify(int failedAttempts) {\n' +
+        '        if (failedAttempts < 0) {\n' +
+        '            throw new IllegalArgumentException("failedAttempts must not be negative");\n' +
+        '        }\n' +
+        '        if (failedAttempts <= 2) {\n' +
+        '            return "OK";\n' +
+        '        }\n' +
+        '        if (failedAttempts <= 4) {\n' +
+        '            return "WARN";\n' +
+        '        }\n' +
+        '        return "LOCKED";\n' +
+        '    }\n' +
+        '\n' +
+        '    public static void main(String[] args) {\n' +
+        '        for (int i = 0; i <= 6; i++) {\n' +
+        '            System.out.println(i + " -> " + classify(i));\n' +
+        '        }\n' +
+        '    }\n' +
+        '}'
+    },
+    {
+      name: 'Arrays and collections',
+      why: 'The imports are the part people forget. Nothing in java.util is imported for you.',
+      code:
+        'import java.util.ArrayList;\n' +
+        'import java.util.Arrays;\n' +
+        'import java.util.HashMap;\n' +
+        'import java.util.List;\n' +
+        'import java.util.Map;\n' +
+        '\n' +
+        'public class Main {\n' +
+        '    public static void main(String[] args) {\n' +
+        '        int[] nums = {5, 3, 9, 1};\n' +
+        '        Arrays.sort(nums);\n' +
+        '        System.out.println(Arrays.toString(nums));\n' +
+        '\n' +
+        '        List<String> roles = new ArrayList<>();\n' +
+        '        roles.add("ADMIN");\n' +
+        '        System.out.println(roles);\n' +
+        '\n' +
+        '        Map<String, Integer> failures = new HashMap<>();\n' +
+        '        failures.put("akash", 2);\n' +
+        '        System.out.println(failures.getOrDefault("nobody", 0));\n' +
+        '    }\n' +
+        '}'
+    },
+    {
+      name: 'Reading input',
+      why: 'JDoodle has an Stdin box. Type the input there, then Run. This is how their input works.',
+      code:
+        'import java.util.Scanner;\n' +
+        '\n' +
+        'public class Main {\n' +
+        '    public static void main(String[] args) {\n' +
+        '        Scanner in = new Scanner(System.in);\n' +
+        '        String name = in.nextLine();\n' +
+        '        int times = Integer.parseInt(in.nextLine());\n' +
+        '\n' +
+        '        for (int i = 0; i < times; i++) {\n' +
+        '            System.out.println("Hello, " + name + "!");\n' +
+        '        }\n' +
+        '    }\n' +
+        '}'
+    },
+    {
+      name: 'Catching an exception',
+      why: 'Not possible in the old sandbox. It is possible here, because this is the real compiler.',
+      code:
+        'public class Main {\n' +
+        '    public static void main(String[] args) {\n' +
+        '        try {\n' +
+        '            int[] a = new int[3];\n' +
+        '            System.out.println(a[99]);\n' +
+        '        } catch (ArrayIndexOutOfBoundsException e) {\n' +
+        '            System.out.println("caught: " + e.getMessage());\n' +
+        '        } finally {\n' +
+        '            System.out.println("finally always runs");\n' +
+        '        }\n' +
+        '    }\n' +
+        '}'
+    }
+  ];
+
+  function renderTemplates() {
+    var el = document.getElementById('templates');
+    el.innerHTML = TEMPLATES.map(function (t, i) {
+      return '<div class="card tight">' +
+        '<div class="row" style="margin:0 0 .35rem"><b>' + esc(t.name) + '</b>' +
+        '<button class="small primary" data-tpl="' + i + '">Copy</button></div>' +
+        '<p class="small muted" style="margin:.1rem 0 .4rem">' + esc(t.why) + '</p>' +
+        '<pre class="scrollx"><code>' + esc(t.code) + '</code></pre>' +
+        '</div>';
+    }).join('');
+    var btns = el.querySelectorAll('[data-tpl]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].onclick = function (ev) {
+        var b = ev.currentTarget;
+        copy(TEMPLATES[Number(b.getAttribute('data-tpl'))].code, b);
+      };
+    }
+  }
+
+  /* ---------- the API panel ---------- */
+
+  var API = [
+    ['Output', 'System.out.println(x);'],
+    ['Output', 'System.out.print(x);'],
+    ['Output', 'System.out.printf("%d and %s%n", n, s);'],
+    ['String', 's.length()'],
+    ['String', 's.isEmpty()'],
+    ['String', 's.isBlank()'],
+    ['String', 's.charAt(i)'],
+    ['String', 's.substring(from, to)'],
+    ['String', 's.indexOf("x")'],
+    ['String', 's.equals(other)'],
+    ['String', 's.equalsIgnoreCase(other)'],
+    ['String', 's.toUpperCase()'],
+    ['String', 's.toLowerCase()'],
+    ['String', 's.trim()'],
+    ['String', 's.contains("x")'],
+    ['String', 's.startsWith("x")'],
+    ['String', 's.endsWith("x")'],
+    ['String', 's.replace("a", "b")'],
+    ['String', 's.split(",")'],
+    ['String', 's.toCharArray()'],
+    ['String', 's.repeat(3)'],
+    ['String', 'String.valueOf(x)'],
+    ['String', 'String.join(", ", parts)'],
+    ['Math', 'Math.abs(x)'],
+    ['Math', 'Math.max(a, b)'],
+    ['Math', 'Math.min(a, b)'],
+    ['Math', 'Math.pow(a, b)'],
+    ['Math', 'Math.sqrt(x)'],
+    ['Math', 'Math.floor(x)'],
+    ['Math', 'Math.ceil(x)'],
+    ['Math', 'Math.round(x)'],
+    ['Math', 'Math.random()'],
+    ['Parsing', 'Integer.parseInt(s)'],
+    ['Parsing', 'Double.parseDouble(s)'],
+    ['Parsing', 'Integer.MAX_VALUE'],
+    ['Parsing', 'Integer.toBinaryString(n)'],
+    ['Arrays', 'int[] a = new int[n];'],
+    ['Arrays', 'int[] a = {1, 2, 3};'],
+    ['Arrays', 'a.length'],
+    ['Arrays', 'Arrays.toString(a)'],
+    ['Arrays', 'Arrays.sort(a)'],
+    ['Arrays', 'Arrays.fill(a, 0)'],
+    ['Arrays', 'Arrays.copyOf(a, n)'],
+    ['List', 'List<String> list = new ArrayList<>();'],
+    ['List', 'list.add(x)'],
+    ['List', 'list.get(i)'],
+    ['List', 'list.set(i, x)'],
+    ['List', 'list.size()'],
+    ['List', 'list.contains(x)'],
+    ['List', 'list.remove(i)'],
+    ['List', 'List.of("a", "b")'],
+    ['Map', 'Map<String, Integer> m = new HashMap<>();'],
+    ['Map', 'm.put(k, v)'],
+    ['Map', 'm.get(k)'],
+    ['Map', 'm.getOrDefault(k, 0)'],
+    ['Map', 'm.containsKey(k)'],
+    ['Map', 'm.keySet()'],
+    ['Map', 'm.values()'],
+    ['Map', 'm.size()'],
+    ['Objects', 'Objects.equals(a, b)'],
+    ['Objects', 'Objects.hash(a, b)'],
+    ['Objects', 'Objects.requireNonNull(x, "x must not be null")'],
+    ['Control', 'for (int i = 0; i < n; i++) {\n    \n}'],
+    ['Control', 'for (String s : items) {\n    \n}'],
+    ['Control', 'while (condition) {\n    \n}'],
+    ['Control', 'if (condition) {\n    \n} else {\n    \n}'],
+    ['Control', 'return condition ? a : b;'],
+    ['Control', 'throw new IllegalArgumentException("message");'],
+    ['Control', 'try {\n    \n} catch (Exception e) {\n    \n}'],
+    ['Imports', 'import java.util.ArrayList;'],
+    ['Imports', 'import java.util.Arrays;'],
+    ['Imports', 'import java.util.HashMap;'],
+    ['Imports', 'import java.util.List;'],
+    ['Imports', 'import java.util.Map;'],
+    ['Imports', 'import java.util.Scanner;']
+  ];
+
+  function renderApi() {
+    var q = document.getElementById('apiq').value.trim().toLowerCase();
+    var hits = API.filter(function (r) {
+      return !q || (r[0] + ' ' + r[1]).toLowerCase().indexOf(q) !== -1;
+    });
+
+    var el = document.getElementById('api');
+    if (!hits.length) {
+      el.innerHTML = '<p class="small muted">Nothing matches. Try a shorter word.</p>';
+      return;
+    }
+
+    var group = null;
+    var html = '';
+    for (var i = 0; i < hits.length; i++) {
+      if (hits[i][0] !== group) {
+        group = hits[i][0];
+        html += '<p class="small muted" style="margin:.7rem 0 .2rem"><b>' + esc(group) + '</b></p>';
+      }
+      html += '<button class="small" style="font-family:ui-monospace,Menlo,Consolas,monospace;' +
+              'margin:.15rem .25rem .15rem 0;text-align:left" data-api="' + i + '">' +
+              esc(hits[i][1].split('\n')[0]) + (hits[i][1].indexOf('\n') !== -1 ? ' ...' : '') +
+              '</button>';
+    }
+    el.innerHTML = html;
+
+    var btns = el.querySelectorAll('[data-api]');
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].onclick = function (ev) {
+        var b = ev.currentTarget;
+        copy(hits[Number(b.getAttribute('data-api'))][1], b);
+      };
+    }
+  }
+
   renderSetup();
+  renderTemplates();
+  renderApi();
+  document.getElementById('apiq').oninput = renderApi;
 })();
 </script>
 </body>
