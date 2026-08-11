@@ -95,6 +95,8 @@ LAB.esc = LAB.esc || function (s) {
       return;
     }
 
+    var rebuilds = LAB.parsons ? LAB.parsons.counts().due : 0;
+
     el.innerHTML =
       '<h2>Today</h2>' +
       '<div class="grid g3">' +
@@ -104,7 +106,10 @@ LAB.esc = LAB.esc || function (s) {
       '</div>' +
       '<p class="small muted"><b>Reviews</b> are cards you have met before, so they are ' +
       'graded. <b>New</b> cards are shown to you with the answer, because being tested ' +
-      'on something you have never seen teaches nothing. Reviews come first.</p>' +
+      'on something you have never seen teaches nothing. Reviews come first.' +
+      (rebuilds ? ' After the cards there ' + (rebuilds === 1 ? 'is 1 code rebuild' :
+        'are ' + rebuilds + ' code rebuilds') + ' waiting, which is the drill that ' +
+        'actually trains writing from scratch.' : '') + '</p>' +
       '<div class="row">' +
       '<button class="primary" data-act="start">Start, ' + plan.total + ' cards</button>' +
       (plan.review ? '<button data-act="revonly">Reviews only</button>' : '') +
@@ -166,6 +171,10 @@ LAB.esc = LAB.esc || function (s) {
     var postponed = 0;
 
     function finish() {
+      // One next action, not a menu. If a rebuild is waiting, that is the single
+      // most valuable next four minutes available, so it gets the primary button.
+      var rebuilds = LAB.parsons ? LAB.parsons.counts().due : 0;
+
       el.innerHTML =
         '<h2>Session done</h2>' +
         '<div class="fb ok"><b>' + reviewed + ' reviewed, ' + learned + ' learned' +
@@ -173,8 +182,15 @@ LAB.esc = LAB.esc || function (s) {
         'Everything you graded has moved to a new date. The ones you found hard come ' +
         'back sooner, the ones you found easy come back much later, and that gap is the ' +
         'entire mechanism.</div>' +
-        '<div class="row"><button data-act="more">Back to today</button></div>';
-      el.querySelector('[data-act="more"]').onclick = function () { renderStats(); renderPlan(); };
+        (rebuilds
+          ? '<p>Cards test whether you can recognise an answer. A rebuild tests whether ' +
+            'you can produce one, which is the harder and more useful thing. Four minutes.</p>' +
+            '<div class="row"><a class="btn primary" href="parsons/index.html">Do one rebuild</a>' +
+            '<button data-act="more">Not now</button></div>'
+          : '<div class="row"><button data-act="more">Back to today</button></div>');
+
+      var m = el.querySelector('[data-act="more"]');
+      if (m) { m.onclick = function () { renderStats(); renderPlan(); }; }
       renderStats();
       renderDrills();
     }

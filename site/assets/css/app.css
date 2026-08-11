@@ -473,6 +473,62 @@ footer.bottom {
 .blank.right { border-color: var(--green); }
 .blank.wrong { border-color: var(--red); }
 
+/* ---------- Parsons problems ---------- */
+
+.pgrid { display: grid; grid-template-columns: 1fr; gap: 1.2rem; margin: 1rem 0; }
+
+.psub {
+  font-size: .74rem;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--muted);
+  margin: 0 0 .4rem;
+}
+
+.prow { display: flex; align-items: stretch; gap: .35rem; margin: .3rem 0; }
+
+.pnum {
+  flex: 0 0 1.4rem;
+  text-align: right;
+  font-size: .74rem;
+  color: var(--muted);
+  padding-top: .6rem;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* A whole line is the tap target. On a phone a drag handle is a coin-sized
+   target and a full row is a thumb-sized one. */
+.ptile {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  padding: .5rem .6rem;
+  min-height: 40px;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  cursor: pointer;
+  overflow-x: auto;
+}
+.ptile code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: .8rem;
+  white-space: pre;
+  line-height: 1.4;
+}
+.ptile:hover { border-color: var(--accent); }
+
+.pmove { display: flex; flex-direction: column; gap: .15rem; flex: 0 0 auto; }
+.pmove button { min-height: 19px; padding: 0 .35rem; font-size: .6rem; line-height: 1; }
+
+.prow.right .ptile { border-color: var(--green); }
+.prow.wrong .ptile { border-color: var(--red); border-width: 2px; }
+
+.mobonly { display: inline; }
+.nomob { display: none; }
+
 /* ---------- wider screens ---------- */
 
 @media (min-width: 720px) {
@@ -483,4 +539,11 @@ footer.bottom {
   .viz-panels { grid-template-columns: 1fr 1fr 1fr; }
   .viz-pane { border-top: 0; border-left: 1px solid var(--line); }
   .viz-pane:first-child { border-left: 0; }
+  /* Answer on the left, available lines on the right, once there is room. */
+  .pgrid { grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .mobonly { display: none; }
+  .nomob { display: inline; }
 }
+
+/* The lab is wider than the reading column, so give it more room. */
+.wrap.wide { max-width: 62rem; }

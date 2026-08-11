@@ -84,6 +84,9 @@ site/traces/module-<mm>.js   traces, assigns into window.LAB_TRACES
 site/banks/*.js              question banks, appending to one window.BANK
 site/assets/js/bank.js       registers the banks with the SM-2 scheduler
 site/drills/index.html       browse and drill the banks, filtered
+site/parsons/                rebuild-the-code drills, data + page
+site/assets/js/parsons.js    the reassemble engine, tap to move
+site/glossary/               93 terms, reading mode and recall mode
 site/leetcode/               catalog page and its data
 code/pom.xml                 Maven parent, pinned plugin versions
 code/<mm>-<name>/            one Maven module per curriculum module
@@ -152,6 +155,21 @@ docs/                        cheat sheet and mental model per module
   SM-2 makes Hard/Good/Easy all land on the same date for the first few showings,
   so a grade factor (0.6 / 1.0 / 1.4) is applied immediately. Verified showings
   now read 4/6/8, then 9/15/21, then 23/38/53 days. Intervals cap at 365 days.
+- **Parsons problems are the highest-value drill on the site** and his own stated
+  preferred way to be taught. 15 exist: 11 reorder real Java lines, 4 reorder the
+  conceptual steps of a flow. Every one carries distractor lines, because choosing
+  between two nearly-identical lines is usually the whole lesson.
+  - **Tap to move, never drag.** He studies on a phone and HTML5 drag on touch is
+    unusable. Whole rows are the tap target.
+  - Feedback is deliberately stingy: report how many lines from the top are right
+    and mark only the FIRST wrong slot. Marking every wrong slot turns it into
+    colour-matching you can brute force.
+  - Distractors are reported as a COUNT, never identified.
+  - Tracked in `store.parsons`, NOT in the flashcard queue: a rebuild takes 2 to 4
+    minutes, far too long to sit between two ten-second cards. First-try solve
+    returns in 10 days, otherwise 3.
+- The session finish screen offers **exactly one** next action. Do not turn it into
+  a menu; a menu is where an ADHD session dies.
 - Any button containing a nested `<span>` must resolve its click target with
   `closest('button')`. Reading `ev.target.getAttribute` breaks silently when the
   span is clicked, which shipped once already.

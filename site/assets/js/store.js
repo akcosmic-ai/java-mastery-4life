@@ -27,6 +27,7 @@ window.LAB = window.LAB || {};
       confidenceLog: [],    // [{ day, lesson, value }]
       days: {},             // 'YYYY-MM-DD' -> true, for the streak
       leetcode: {},         // problem slug -> { status, at }
+      parsons: {},          // parsons id -> { state, attempts, due, firstTry }
 
       // How many BRAND NEW cards to introduce per day. This is the single most
       // important number in the whole system. Without a cap, every card is due

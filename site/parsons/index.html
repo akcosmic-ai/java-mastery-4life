@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebuild the code - Java Mastery Lab</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="wrap wide">
+
+  <header class="top">
+    <a class="brand" href="../index.html">Java Mastery Lab</a>
+    <nav>
+      <a href="../index.html">Dashboard</a>
+      <a href="../drills/index.html">Drills</a>
+      <a class="active" href="../parsons/index.html">Rebuild</a>
+      <a href="../glossary/index.html">Glossary</a>
+      <a href="../leetcode/index.html">LeetCode 100</a>
+      <a href="../method.html">The method</a>
+    </nav>
+  </header>
+
+  <h1>Rebuild the code</h1>
+
+  <div class="why">
+    <b>This is the drill that fixes "I cannot write it from scratch".</b>
+    You get the lines of a correct solution, scrambled, plus a couple of lines that
+    do not belong. You put it back together. Writing from a blank file costs you two
+    things at once, knowing the shape and producing the syntax. This removes the
+    second and keeps the first, so all your attention lands on the part you find hard.
+  </div>
+
+  <section class="card">
+    <h2>How to get the most out of it</h2>
+    <ol>
+      <li><b>Decide the order before you tap anything.</b> Say it out loud. The tapping should be transcription, not exploration.</li>
+      <li><b>Expect the trap lines.</b> Every problem includes one or two lines that are almost right. Choosing between them is usually the whole lesson.</li>
+      <li><b>Use Show me only after two real attempts.</b> It marks the problem for redo and hands the answer over, which teaches much less than being stuck did.</li>
+      <li><b>Solve first try and it comes back in 10 days. Otherwise 3.</b> Same spacing logic as everything else here.</li>
+    </ol>
+  </section>
+
+  <section class="card" id="stats"></section>
+
+  <section class="card">
+    <label class="block" for="kind">Kind</label>
+    <select id="kind">
+      <option value="all">Both kinds</option>
+      <option value="code">Reorder real Java lines</option>
+      <option value="flow">Reorder the steps of a flow</option>
+    </select>
+    <label class="block" for="diff">Difficulty</label>
+    <select id="diff">
+      <option value="all">Any</option>
+      <option value="1">1, warm up</option>
+      <option value="2">2, the useful middle</option>
+      <option value="3">3, worth sweating</option>
+    </select>
+    <label class="block" for="state">Status</label>
+    <select id="state">
+      <option value="due">Due or not started</option>
+      <option value="all">Everything</option>
+      <option value="redo">Needs redo</option>
+      <option value="solved">Solved</option>
+    </select>
+    <div class="row">
+      <button class="primary" id="start">Give me one</button>
+    </div>
+  </section>
+
+  <div id="work"></div>
+  <div id="list"></div>
+
+  <footer class="bottom">
+    <p>These are tracked separately from the flashcards on purpose. A rebuild takes two
+    to four minutes, which is far too long to sit in a queue between two ten-second cards.</p>
+  </footer>
+
+</div>
+
+<script src="../assets/js/store.js"></script>
+<script src="../assets/js/srs.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../assets/js/parsons.js"></script>
+<script src="data/problems.js"></script>
+<script>
+(function () {
+  var esc = LAB.esc;
+  var ALL = window.LAB_PARSONS || [];
+
+  LAB.progress.touchDay();
+
+  function filtered() {
+    var kind = document.getElementById('kind').value;
+    var diff = document.getElementById('diff').value;
+    var state = document.getElementById('state').value;
+    var out = [];
+    for (var i = 0; i < ALL.length; i++) {
+      var p = ALL[i];
+      var rec = LAB.parsons.status(p.id);
+      if (kind !== 'all' && p.kind !== kind) { continue; }
+      if (diff !== 'all' && String(p.diff) !== diff) { continue; }
+      if (state === 'due' && !LAB.parsons.isDue(p.id)) { continue; }
+      if (state === 'redo' && rec.state !== 'redo') { continue; }
+      if (state === 'solved' && rec.state !== 'solved') { continue; }
+      out.push(p);
+    }
+    return out;
+  }
+
+  function renderStats() {
+    var c = LAB.parsons.counts();
+    var pct = c.total ? Math.round((c.solved / c.total) * 100) : 0;
+    document.getElementById('stats').innerHTML =
+      '<div class="grid g3">' +
+      '<div class="stat"><span class="n">' + c.solved + '</span><span class="k">solved</span></div>' +
+      '<div class="stat"><span class="n">' + c.due + '</span><span class="k">due now</span></div>' +
+      '<div class="stat"><span class="n">' + c.total + '</span><span class="k">total</span></div>' +
+      '</div>' +
+      '<div class="bar" style="margin-top:.7rem"><i style="width:' + pct + '%"></i></div>' +
+      (c.redo ? '<p class="small muted">' + c.redo + ' marked for redo. That pile is not a ' +
+        'backlog, it is you being honest about which ones you needed help with.</p>' : '');
+  }
+
+  function openProblem(p) {
+    var work = document.getElementById('work');
+    document.getElementById('list').innerHTML = '';
+    var rec = LAB.parsons.status(p.id);
+
+    work.innerHTML =
+      '<section class="card">' +
+      '<div class="tags" style="margin-bottom:.4rem">' +
+      '<span class="tag ' + (p.diff === 1 ? 'easy' : (p.diff === 3 ? 'hard' : 'med')) + '">difficulty ' + p.diff + '</span>' +
+      '<span class="tag">' + (p.kind === 'code' ? 'Java lines' : 'flow steps') + '</span>' +
+      (p.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') +
+      (rec.state !== 'todo' ? '<span class="tag">' + esc(rec.state) + ', ' + rec.attempts + ' attempts</span>' : '') +
+      '</div>' +
+      '<h2>' + esc(p.title) + '</h2>' +
+      '<p>' + esc(p.prompt) + '</p>' +
+      '<div id="puzzle"></div>' +
+      '<div class="row" style="margin-top:1rem"><button data-act="back">Back to the list</button></div>' +
+      '</section>';
+
+    LAB.parsons.mount(document.getElementById('puzzle'), p, {
+      onSolved: function () { work.innerHTML = ''; renderStats(); renderList(); }
+    });
+
+    work.querySelector('[data-act="back"]').onclick = function () {
+      work.innerHTML = '';
+      renderStats();
+      renderList();
+    };
+
+    window.scrollTo(0, 0);
+  }
+
+  function renderList() {
+    var list = filtered();
+    var html = '<h2>' + list.length + ' problem' + (list.length === 1 ? '' : 's') + ' in this set</h2>';
+
+    if (!list.length) {
+      html += '<div class="card"><p>Nothing matches. If you filtered to due and got ' +
+              'nothing, every rebuild is still inside its schedule, which is the good result.</p></div>';
+    }
+
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      var rec = LAB.parsons.status(p.id);
+      html += '<a class="modrow" href="#" data-id="' + esc(p.id) + '">' +
+              '<span class="num">' + (rec.state === 'solved' ? '&#10003;' : '&middot;') + '</span>' +
+              '<span class="body"><span class="t">' + esc(p.title) + '</span><br>' +
+              '<span class="s">' + (p.kind === 'code' ? 'Java lines' : 'flow steps') +
+              ' &middot; difficulty ' + p.diff + ' &middot; ' + esc((p.tags || []).join(', ')) + '</span></span>' +
+              (rec.state === 'solved' ? '<span class="pill done">solved</span>' :
+               rec.state === 'redo' ? '<span class="pill">redo</span>' : '') +
+              '</a>';
+    }
+
+    document.getElementById('list').innerHTML = html;
+
+    var links = document.querySelectorAll('#list [data-id]');
+    for (var k = 0; k < links.length; k++) {
+      links[k].onclick = function (ev) {
+        ev.preventDefault();
+        var id = ev.target.closest('[data-id]').getAttribute('data-id');
+        for (var m = 0; m < ALL.length; m++) {
+          if (ALL[m].id === id) { openProblem(ALL[m]); return; }
+        }
+      };
+    }
+  }
+
+  document.getElementById('start').onclick = function () {
+    var list = filtered();
+    if (!list.length) { renderList(); return; }
+    // Easiest due one first, so a session ramps rather than ambushes.
+    list.sort(function (a, b) { return a.diff - b.diff; });
+    openProblem(list[0]);
+  };
+
+  document.getElementById('kind').onchange = renderList;
+  document.getElementById('diff').onchange = renderList;
+  document.getElementById('state').onchange = renderList;
+
+  renderStats();
+  renderList();
+})();
+</script>
+</body>
+</html>
