@@ -22,544 +22,162 @@
   </header>
 
   <h1>Sandbox</h1>
-  <p class="muted">Write Java, press Run, see what happens. Works on your phone, works
-  offline, and your code never leaves this device.</p>
+  <p class="muted">A real Java compiler, running on JDoodle's servers. Write code, press
+  their Run button, get real <code>javac</code> errors rather than an approximation.</p>
 
-  <div class="row">
-    <button class="primary" id="run">Run</button>
-    <button id="reset">Reset to the template</button>
-    <select id="example" aria-label="Load an example"></select>
-  </div>
-
-  <div id="editor"></div>
-
-  <p class="small muted" style="margin:.4rem 0 0">Suggestions appear right at the cursor
-  as you type. Try <code>System.</code> or <code>Math.</code> Arrow keys to choose,
-  Enter or Tab to accept, Escape to dismiss. On a phone, just tap one.</p>
-
-  <div class="row" id="snips"></div>
-
-  <h2>Console</h2>
-  <div class="console" id="out">Press Run.</div>
+  <div id="setup"></div>
+  <div id="embed"></div>
 
   <section class="card">
-    <h2>What this can and cannot do</h2>
-    <p>Being straight with you, because a tool that pretends is worse than one with
-    limits. There is no JVM inside a browser, and this site is static files with no
-    server, so running <b>real</b> Java would mean uploading your code to somebody
-    else's machine. Instead this is a real tokeniser, parser and interpreter for a
-    teaching subset of Java, running entirely on your device.</p>
-
-    <div class="grid g2">
-      <div>
-        <h3>It runs</h3>
-        <ul class="small">
-          <li><code>int long double boolean String char var</code> and arrays of them</li>
-          <li>if / else if / else, while, for, for-each, break, continue</li>
-          <li>your own methods, with parameters, return values and recursion</li>
-          <li><code>System.out.println / print / printf</code></li>
-          <li><code>Math</code>, <code>Integer</code>, <code>Arrays</code>, <code>Objects</code>, most <code>String</code> methods</li>
-          <li><code>ArrayList</code> and <code>HashMap</code> with the everyday methods</li>
-          <li><code>throw new IllegalArgumentException("...")</code></li>
-        </ul>
-      </div>
-      <div>
-        <h3>It does not run</h3>
-        <ul class="small">
-          <li>your own classes and objects, inheritance, interfaces</li>
-          <li>lambdas and streams</li>
-          <li>try / catch, switch, threads</li>
-          <li>files, network, anything outside this page</li>
-        </ul>
-        <p class="small muted">When you hit a limit it tells you exactly which feature
-        is missing rather than failing mysteriously.</p>
-      </div>
-    </div>
-
-    <h3>Two things it copies faithfully, because they teach something</h3>
+    <h2>What changed, and what it costs</h2>
+    <p>This page used to run a Java interpreter written for this repo. It worked
+    offline and never sent your code anywhere, but it only covered a teaching subset:
+    no classes of your own, no lambdas, no streams, no try/catch. It has been removed
+    in favour of the real thing.</p>
+    <p>Two honest costs of that swap, so neither is a surprise later:</p>
     <ul class="small">
-      <li><b>Integer division truncates.</b> <code>7 / 2</code> is <code>3</code>. Try it.</li>
-      <li><b>Runaway recursion</b> raises StackOverflowError, so you can meet it on purpose. It
-      trips at 400 frames rather than Java's few thousand, because each interpreted frame
-      costs a dozen real ones. The lesson is the same: the pile grew faster than it shrank.</li>
-      <li><b>Comparing two Strings with <code>==</code> is refused</b>, with an explanation.
-      Strings here are JavaScript strings, so <code>==</code> would compare contents and
-      report <code>true</code> where real Java says <code>false</code>. Rather than teach you
-      the opposite of lesson 1.6, it stops and tells you to use <code>.equals()</code>.</li>
+      <li><b>This page now needs internet.</b> On a train with no signal it will not
+      load. Every other page here still works offline: the lessons, the rebuilds, the
+      drills, the glossary and the whole review schedule.</li>
+      <li><b>Your code is sent to JDoodle to be compiled.</b> For study code that is
+      fine. Do not paste anything from work into it.</li>
     </ul>
-
-    <div class="row"><button id="forlaptop">Show me how to run this for real on my laptop</button></div>
-    <div id="laptop"></div>
+    <p class="small muted">In exchange you get the actual compiler, the actual error
+    messages, and all of Java rather than a subset. For learning to read real
+    <code>javac</code> output, that is the better trade.</p>
   </section>
 
   <section class="card">
-    <h2>Run it on a real compiler: JDoodle</h2>
-    <p><a href="https://www.jdoodle.com/" target="_blank" rel="noopener">JDoodle</a> is a
-    better fit than most options here, for one specific reason: it compiles on
-    <b>their server</b>, so there is no huge WebAssembly runtime to download. That makes
-    it usable on a phone. Basic embeds are free with a JDoodle account and are three
-    lines of HTML.</p>
-
-    <p class="small">The honest tradeoffs: it needs internet, your code is sent to
-    their servers to be compiled, the free tier carries their branding and has daily
-    limits, and removing the branding needs a paid plan. For study code none of that is
-    a problem, but you should know it rather than discover it.</p>
-
-    <p class="small"><b>Nothing loads until you ask.</b> Paste your own embed id below
-    and press the button. Until then this page makes no request to anyone, which is why
-    the id is not baked into the file.</p>
-
-    <label class="block" for="jdid">Your JDoodle embed id</label>
-    <input type="text" id="jdid" placeholder="paste the id from your JDoodle embed">
-    <div class="row">
-      <button class="primary" id="jdload">Load the real compiler</button>
-      <button id="jdclear">Forget it</button>
-    </div>
-    <div id="jdframe"></div>
-
-    <details class="hint">
-      <summary>How to get an embed id, once</summary>
-      <ol class="small">
-        <li>Make a free account at <a href="https://www.jdoodle.com/" target="_blank" rel="noopener">jdoodle.com</a>. I cannot create an account for you.</li>
-        <li>Go to their Embed section and create a <b>basic embed</b>, language Java.</li>
-        <li>They give you a snippet containing an id that looks like a long hyphenated string. Paste just that id above.</li>
-      </ol>
-      <p class="small muted">It is stored only in this browser, alongside your other
-      progress, and moves with the Export button on the dashboard.</p>
-    </details>
-  </section>
-
-  <section class="card">
-    <h2>The other option: SnapCode</h2>
-    <p><a href="https://reportmill.com/SnapCode/" target="_blank" rel="noopener">SnapCode</a>
-    is a genuine Java IDE that runs in a browser: it compiles and executes real Java
-    using CheerpJ, a Java virtual machine compiled to WebAssembly. It is free and aimed
-    at education, and it is impressive.</p>
-
-    <p>It is deliberately <b>linked, not embedded</b> here, for three reasons worth
-    knowing:</p>
-    <ul class="small">
-      <li>It loads from <code>reportmill.com</code> plus the CheerpJ runtime, so this
-      page would stop working offline and would depend on someone else's server.</li>
-      <li>That runtime is a Java VM as WebAssembly, which is tens of megabytes. You
-      read this on a phone.</li>
-      <li>Its interface is drawn to a canvas rather than using real form controls, and
-      there is no documented touch or mobile support.</li>
-    </ul>
-
-    <p class="small muted">So: this sandbox for the everyday case on your phone, SnapCode
-    or your laptop when you want the actual compiler and its actual error messages.
-    If you would rather I embed it anyway, say so and I will, with the tradeoffs above
-    made obvious on the page.</p>
+    <h2>The two-command loop on your laptop</h2>
+    <p class="small">Still the fastest way to run something properly, with no network
+    and no third party. From the <code>code</code> folder:</p>
+    <pre class="scrollx"><code>mvn -q -pl 01-java-foundations test-compile
+java -cp 01-java-foundations/target/classes lab.foundations.Playground</code></pre>
+    <p class="small muted">Paste your code into <code>Playground.java</code>'s main.
+    That is the same loop every exercise in this repo uses, and it is where you should
+    check anything the sandbox makes you doubt.</p>
   </section>
 
   <footer class="bottom">
-    <p>Your code is saved in this browser as you type, so closing the tab does not lose it.</p>
+    <p>JDoodle is a third-party service. This page is the only one here that depends on it.</p>
   </footer>
 
 </div>
 
-<style>
-  /* THE TWO LAYERS MUST MATCH EXACTLY.
-     Font, size, line-height, padding, tab-size and white-space are declared once
-     in a shared rule below and inherited by both the highlighted <pre> and the
-     <textarea> over it. Change one without the other and the colours drift off
-     the characters, which is the only real failure mode of this technique. */
-  .jedit {
-    display: flex;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--code-bg);
-    overflow: hidden;
-    margin: .6rem 0 0;
-  }
-  .jedit-gutter {
-    flex: 0 0 2.6rem;
-    padding: .7rem .45rem .7rem 0;
-    text-align: right;
-    color: var(--muted);
-    background: var(--panel-2);
-    user-select: none;
-    overflow: hidden;
-  }
-  .jedit-scroll { position: relative; flex: 1 1 auto; min-width: 0; }
-
-  .jedit-gutter,
-  .jedit-hl,
-  .jedit-input {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-    font-size: .82rem;
-    line-height: 1.55;
-    white-space: pre;
-    tab-size: 4;
-    -moz-tab-size: 4;
-    letter-spacing: 0;
-  }
-
-  .jedit-hl,
-  .jedit-input {
-    margin: 0;
-    padding: .7rem;
-    border: 0;
-    box-sizing: border-box;
-    width: 100%;
-    overflow: auto;
-    background: transparent;
-  }
-
-  .jedit-hl {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border-radius: 0;
-  }
-
-  /* Transparent text, visible caret. The user types here and reads the layer below. */
-  .jedit-input {
-    position: relative;
-    display: block;
-    color: transparent;
-    caret-color: var(--accent);
-    resize: none;
-    min-height: 16rem;
-    -webkit-text-fill-color: transparent;
-  }
-  .jedit-input::selection { background: var(--accent-dim); }
-  .jedit-input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
-
-  .t-kw  { color: #c792ea; font-weight: 600; }
-  .t-ty  { color: #7fd1e0; }
-  .t-str { color: #a5d6a7; }
-  .t-com { color: var(--muted); font-style: italic; }
-  .t-num { color: #f0c674; }
-  .t-lit { color: #f2777a; }
-  .t-ann { color: #f0a674; }
-  .t-fn  { color: #82aaff; }
-
-  @media (prefers-color-scheme: light) {
-    .t-kw  { color: #8b1a9c; }
-    .t-ty  { color: #0b6b7a; }
-    .t-str { color: #106b28; }
-    .t-num { color: #8a5a00; }
-    .t-lit { color: #a3111a; }
-    .t-ann { color: #8a4b00; }
-    .t-fn  { color: #1a4fbf; }
-  }
-
-  /* The suggestion list, floated at the caret. Positioned by jedit.js inside
-     .jedit-scroll, which is the positioned ancestor. */
-  .jedit-pop {
-    position: absolute;
-    z-index: 20;
-    max-height: 12rem;
-    overflow-y: auto;
-    min-width: 11rem;
-    background: var(--panel);
-    border: 1px solid var(--accent);
-    border-radius: 8px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
-    padding: .2rem;
-  }
-  .jedit-opt {
-    display: block;
-    width: 100%;
-    text-align: left;
-    min-height: 34px;
-    padding: .3rem .5rem;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: var(--text);
-    font-family: ui-monospace, Menlo, Consolas, monospace;
-    font-size: .8rem;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .jedit-opt.on { background: var(--accent-dim); color: var(--text); }
-  .jedit-opt:hover { background: var(--accent-dim); }
-  .achint { color: var(--muted); font-size: .78rem; align-self: center; }
-  #snips button { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .76rem; min-height: 36px; }
-  #out { min-height: 7rem; margin-bottom: 1rem; }
-  .errline { color: var(--red); }
-</style>
-
 <script src="../assets/js/store.js"></script>
-<script src="../assets/js/jedit.js"></script>
-<script src="../assets/js/jrun.js"></script>
-<script src="data/examples.js"></script>
+<script src="config.js"></script>
 <script>
 (function () {
   var esc = function (s) {
     return String(s === null || s === undefined ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   };
 
-  var outEl = document.getElementById('out');
+  var CFG = window.LAB_JDOODLE || { id: '', label: 'Java' };
+  var setupEl = document.getElementById('setup');
+  var embedEl = document.getElementById('embed');
 
-  var ed = LAB.jedit.mount(document.getElementById('editor'), {
-    minLines: 16,
-    // The editor asks US what to suggest, and positions the list at the caret
-    // itself. All this has to do is decide what the words are.
-    complete: function (ctx) { return suggestions(ctx.text, ctx.caret); },
-    onChange: function () { save(ta.value); }
-  });
-  var ta = ed.textarea;
-
-  var TEMPLATE = window.LAB_EXAMPLES[0].code;
-
-  /* ---------- persistence ---------- */
-
-  function load() {
-    var s = LAB.store.read();
-    return (s.sandbox && s.sandbox.code) || TEMPLATE;
-  }
-  function save(code) {
-    LAB.store.update(function (s) {
-      if (!s.sandbox) { s.sandbox = {}; }
-      s.sandbox.code = code;
-    });
-  }
-
-  /* ---------- autocomplete ----------
-     A bar under the editor rather than a floating popup at the caret. On a phone a
-     floating popup fights the on-screen keyboard and is hard to hit; a fixed row of
-     big buttons is easy. Tapping one inserts it. */
-
-  var MEMBERS = {
-    'System': ['out', 'err'],
-    'System.out': ['println()', 'print()', 'printf()'],
-    'Math': ['abs()', 'max()', 'min()', 'pow()', 'sqrt()', 'floor()', 'ceil()', 'round()', 'random()', 'PI'],
-    'Integer': ['parseInt()', 'valueOf()', 'toString()', 'toBinaryString()', 'MAX_VALUE', 'MIN_VALUE'],
-    'Double': ['parseDouble()'],
-    'String': ['valueOf()'],
-    'Arrays': ['toString()', 'sort()', 'fill()', 'copyOf()', 'asList()'],
-    'Objects': ['equals()', 'hash()', 'requireNonNull()', 'isNull()', 'nonNull()'],
-    'List': ['of()']
-  };
-
-  // Offered after any other `something.` because the sandbox is dynamically typed
-  // and cannot know the receiver's type until it runs.
-  var COMMON = [
-    'length()', 'length', 'isEmpty()', 'charAt()', 'substring()', 'indexOf()',
-    'equals()', 'equalsIgnoreCase()', 'toUpperCase()', 'toLowerCase()', 'trim()',
-    'contains()', 'startsWith()', 'endsWith()', 'replace()', 'split()', 'toCharArray()',
-    'add()', 'get()', 'set()', 'size()', 'remove()',
-    'put()', 'containsKey()', 'getOrDefault()', 'keySet()', 'values()'
-  ];
-
-  var WORDS = [
-    'public', 'private', 'static', 'void', 'int', 'long', 'double', 'boolean', 'String',
-    'char', 'var', 'final', 'return', 'if', 'else', 'for', 'while', 'break', 'continue',
-    'new', 'null', 'true', 'false', 'throw', 'class',
-    'System', 'Math', 'Integer', 'Double', 'Arrays', 'Objects', 'List', 'ArrayList',
-    'Map', 'HashMap', 'IllegalArgumentException'
-  ];
-
-  function context(text, caret) {
-    var upto = text.slice(0, caret);
-    var m = /([A-Za-z_$][A-Za-z0-9_$]*(?:\s*\.\s*[A-Za-z_$][A-Za-z0-9_$]*)*)\.([A-Za-z_$][A-Za-z0-9_$]*)?$/.exec(upto);
-    if (m) { return { receiver: m[1].replace(/\s+/g, ''), prefix: m[2] || '' }; }
-    var w = /([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(upto);
-    if (w) { return { receiver: null, prefix: w[1] }; }
-    return { receiver: null, prefix: '' };
-  }
-
-  function suggestions(text, caret) {
-    var c = context(text, caret);
-    var pool;
-    if (c.receiver !== null) {
-      pool = MEMBERS[c.receiver] || COMMON;
-    } else {
-      // Do not pop up after one character: at that point almost everything
-      // matches and the list is noise sitting on top of your code.
-      if (c.prefix.length < 2) { return { list: [], prefix: c.prefix }; }
-      pool = WORDS;
-    }
-    var p = c.prefix.toLowerCase();
-    var hits = pool.filter(function (x) { return x.toLowerCase().indexOf(p) === 0; });
-    if (!hits.length && c.receiver !== null) {
-      hits = COMMON.filter(function (x) { return x.toLowerCase().indexOf(p) === 0; });
-    }
-    // Exact single match already typed in full is not worth offering.
-    if (hits.length === 1 && hits[0].toLowerCase() === p) { return { list: [], prefix: c.prefix }; }
-    return { list: hits.slice(0, 10), prefix: c.prefix };
-  }
-
-  /* ---------- snippets, the mobile shortcut ---------- */
-
-  var SNIPS = [
-    ['sout', 'System.out.println();', 2],
-    ['if', 'if () {\n    \n}', 15],
-    ['for', 'for (int i = 0; i < n; i++) {\n    \n}', 0],
-    ['each', 'for (String s : items) {\n    \n}', 0],
-    ['while', 'while () {\n    \n}', 18],
-    ['method', 'static int name(int a) {\n    return a;\n}', 0],
-    ['{ }', '{\n    \n}', 0],
-    ['" "', '""', 1],
-    ['tab', '    ', 0]
-  ];
-
-  function renderSnips() {
-    document.getElementById('snips').innerHTML =
-      '<span class="achint">Insert:&nbsp;</span>' +
-      SNIPS.map(function (s, i) { return '<button data-s="' + i + '">' + esc(s[0]) + '</button>'; }).join('');
-    var b = document.querySelectorAll('#snips [data-s]');
-    for (var i = 0; i < b.length; i++) {
-      b[i].onclick = function (ev) {
-        var s = SNIPS[Number(ev.target.closest('button').getAttribute('data-s'))];
-        var at = ta.selectionStart;
-        ta.value = ta.value.slice(0, at) + s[1] + ta.value.slice(ta.selectionEnd);
-        var pos = at + (s[2] ? s[1].length - s[2] : s[1].length);
-        ta.focus();
-        ta.setSelectionRange(pos, pos);
-        changed();
-      };
-    }
-  }
-
-  /* ---------- run ---------- */
-
-  function run() {
-    var res = LAB.jrun.run(ta.value);
-    var html = '';
-    if (res.output) { html += esc(res.output); }
-    if (res.error) { html += (res.output ? '\n' : '') + '<span class="errline">' + esc(res.error) + '</span>'; }
-    if (!res.output && !res.error) { html += '(ran, printed nothing)'; }
-    outEl.innerHTML = html;
-    LAB.store.update(function (s) { s.days[LAB.store.today()] = true; });
-  }
-
-  /* Called after WE change the value programmatically. The editor's own input
-     listener does not fire for that, so the highlight has to be refreshed here. */
-  function changed() {
-    ed.refresh();
-    ed.closeSuggestions();
-    save(ta.value);
-  }
-
-  /* ---------- wire up ---------- */
-
-  ta.value = load();
-  ed.refresh();
-  renderSnips();
-
-  // The editor remeasures character width lazily; a resize can change it.
-  window.addEventListener('resize', function () { ed.remeasure(); });
-
-  ta.addEventListener('keydown', function (e) {
-    // Tab must indent rather than leave the editor.
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      var at = ta.selectionStart;
-      ta.value = ta.value.slice(0, at) + '    ' + ta.value.slice(ta.selectionEnd);
-      ta.setSelectionRange(at + 4, at + 4);
-      changed();
-      return;
-    }
-    // Ctrl or Cmd with Enter runs, which is the shortcut every IDE has.
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); return; }
-    // Keep the indent of the current line on a new line.
-    if (e.key === 'Enter') {
-      var pos = ta.selectionStart;
-      var lineStart = ta.value.lastIndexOf('\n', pos - 1) + 1;
-      var indentMatch = /^[ \t]*/.exec(ta.value.slice(lineStart, pos));
-      var indent = indentMatch ? indentMatch[0] : '';
-      var extra = /\{\s*$/.test(ta.value.slice(lineStart, pos)) ? '    ' : '';
-      if (indent || extra) {
-        e.preventDefault();
-        var ins = '\n' + indent + extra;
-        ta.value = ta.value.slice(0, pos) + ins + ta.value.slice(ta.selectionEnd);
-        var np = pos + ins.length;
-        ta.setSelectionRange(np, np);
-        changed();
-      }
-    }
-  });
-
-  document.getElementById('run').onclick = run;
-
-  document.getElementById('reset').onclick = function () {
-    ta.value = TEMPLATE;
-    changed();
-    outEl.textContent = 'Press Run.';
-  };
-
-  var sel = document.getElementById('example');
-  sel.innerHTML = '<option value="">Load an example...</option>' +
-    window.LAB_EXAMPLES.map(function (e, i) {
-      return '<option value="' + i + '">' + esc(e.title) + '</option>';
-    }).join('');
-  sel.onchange = function () {
-    if (sel.value === '') { return; }
-    var ex = window.LAB_EXAMPLES[Number(sel.value)];
-    ta.value = ex.code;
-    changed();
-    outEl.innerHTML = '<span class="achint">Loaded "' + esc(ex.title) + '". ' +
-                      esc(ex.note || '') + ' Press Run.</span>';
-    sel.value = '';
-  };
-
-  /* ---------- the optional JDoodle embed ----------
-     The iframe is created only when the button is pressed, and only if an id has
-     been supplied. That way the published page makes no third-party request on
-     load, and the id never has to live in the repository. */
-
-  var jdIdEl = document.getElementById('jdid');
-  var jdFrame = document.getElementById('jdframe');
-
-  function jdSavedId() {
+  /* An id committed in config.js wins, because it works on every device. An id
+     typed into this page is a fallback that lives in this browser only. */
+  function savedId() {
     var s = LAB.store.read();
     return (s.sandbox && s.sandbox.jdoodleId) || '';
   }
 
-  jdIdEl.value = jdSavedId();
+  function activeId() {
+    return (CFG.id && String(CFG.id).trim()) || savedId();
+  }
 
-  document.getElementById('jdload').onclick = function () {
-    // Accept either the bare id or a whole pasted snippet, and pull the id out.
-    var raw = jdIdEl.value.trim();
-    var m = /([0-9a-f]{8}-[0-9a-f-]{8,})/i.exec(raw) || /([A-Za-z0-9_-]{8,})\s*$/.exec(raw);
-    var id = m ? m[1] : '';
+  /** Accept a bare id or the whole snippet JDoodle hands you. */
+  function extractId(raw) {
+    var text = String(raw || '').trim();
+    var fromUrl = /jdoodle\.com\/embed\/v[0-9]+\/([A-Za-z0-9_-]+)/.exec(text);
+    if (fromUrl) { return fromUrl[1]; }
+    if (/^[A-Za-z0-9_-]{6,}$/.test(text)) { return text; }
+    return '';
+  }
 
-    if (!id) {
-      jdFrame.innerHTML = '<div class="fb no"><b>No id found</b>Paste the embed id, or ' +
-        'the whole snippet JDoodle gave you and I will pull the id out of it.</div>';
+  function mountEmbed(id) {
+    // JDoodle's documented pattern: a div carrying data-pym-src, then their pym
+    // script, which finds the div and builds the iframe. The script is injected
+    // AFTER the div exists, because it scans the page when it loads.
+    embedEl.innerHTML =
+      '<p class="small muted">Loading the ' + esc(CFG.label || 'Java') +
+      ' compiler from jdoodle.com. Your code is compiled on their servers.</p>' +
+      '<div data-pym-src="https://www.jdoodle.com/embed/v1/' + encodeURIComponent(id) + '"></div>';
+
+    var s = document.createElement('script');
+    s.src = 'https://www.jdoodle.com/assets/jdoodle-pym.min.js';
+    s.async = true;
+    s.onerror = function () {
+      embedEl.innerHTML =
+        '<div class="fb no"><b>Could not reach jdoodle.com</b>Either there is no ' +
+        'internet right now, or something is blocking it. This is the one page here ' +
+        'that needs a network. Everything else still works offline.</div>';
+    };
+    document.body.appendChild(s);
+
+    LAB.store.update(function (st) { st.days[LAB.store.today()] = true; });
+  }
+
+  function renderSetup() {
+    var id = activeId();
+
+    if (id) {
+      setupEl.innerHTML =
+        '<p class="small muted">Embed <code>' + esc(id) + '</code>' +
+        (CFG.id ? ', from <code>site/sandbox/config.js</code>, so it works on every device.'
+                : ', saved in this browser only. Put it in <code>site/sandbox/config.js</code> ' +
+                  'and commit it so your phone gets it too.') +
+        '</p>';
+      mountEmbed(id);
       return;
     }
 
-    LAB.store.update(function (s) {
-      if (!s.sandbox) { s.sandbox = {}; }
-      s.sandbox.jdoodleId = id;
-    });
+    setupEl.innerHTML =
+      '<div class="warn"><b>One setup step, and it has to be you.</b> JDoodle embeds are ' +
+      'tied to your account, so the id has to come from you. I will not create an account ' +
+      'or handle credentials.</div>' +
 
-    jdFrame.innerHTML =
-      '<div class="fb hm"><b>Loading from jdoodle.com</b>Your code is compiled on their ' +
-      'servers, so this needs internet. The sandbox above keeps working without it.</div>' +
-      '<iframe title="JDoodle Java compiler" style="width:100%;height:520px;border:1px solid var(--line);' +
-      'border-radius:10px;margin-top:.6rem" ' +
-      'src="https://www.jdoodle.com/embed/v1/' + encodeURIComponent(id) + '" ' +
-      'referrerpolicy="no-referrer" loading="lazy"></iframe>' +
-      '<p class="small muted">Copy your code from the sandbox above into it. They are ' +
-      'separate editors on purpose: one is yours and offline, one is theirs and online.</p>';
-  };
+      '<section class="card"><h2>Get your embed id, once</h2><ol>' +
+      '<li>Sign in at <a href="https://www.jdoodle.com/" target="_blank" rel="noopener">jdoodle.com</a>.</li>' +
+      '<li>Open the <b>Embed</b> section of your account and create a <b>basic embed</b>. Basic embeds are free.</li>' +
+      '<li>Set the language to <b>Java</b>. The link you sent me was their HTML, CSS and ' +
+      'JavaScript editor, which is a different product and not what you want here.</li>' +
+      '<li>They give you a snippet like this:' +
+      '<pre class="scrollx"><code>&lt;div data-pym-src="https://www.jdoodle.com/embed/v1/22f3da5fceabecdd"&gt;&lt;/div&gt;\n' +
+      '&lt;script src="https://www.jdoodle.com/assets/jdoodle-pym.min.js"&gt;&lt;/script&gt;</code></pre>' +
+      'The id is the last part of that URL. Above, it is <code>22f3da5fceabecdd</code>.</li>' +
+      '</ol>' +
 
-  document.getElementById('jdclear').onclick = function () {
-    LAB.store.update(function (s) { if (s.sandbox) { delete s.sandbox.jdoodleId; } });
-    jdIdEl.value = '';
-    jdFrame.innerHTML = '<p class="small muted">Forgotten. Nothing external is loaded.</p>';
-  };
+      '<label class="block" for="idin">Paste the id, or the whole snippet</label>' +
+      '<input type="text" id="idin" placeholder="22f3da5fceabecdd">' +
+      '<div class="row"><button class="primary" id="go">Load it</button></div>' +
+      '<div id="fb"></div>' +
 
-  document.getElementById('forlaptop').onclick = function () {
-    document.getElementById('laptop').innerHTML =
-      '<p class="small">The sandbox runs a subset. For the real thing, with the real ' +
-      'compiler and the real error messages, put your code in the scratch file that is ' +
-      'already in the repo and run it. From the <code>code</code> folder:</p>' +
-      '<pre class="scrollx"><code>' + esc(
-        'mvn -q -pl 01-java-foundations test-compile\n' +
-        'java -cp 01-java-foundations/target/classes lab.foundations.Playground') +
-      '</code></pre>' +
-      '<p class="small muted">Paste your method bodies into <code>Playground.java</code>\'s ' +
-      'main. That is the same two-command loop every exercise in this repo uses.</p>';
-  };
+      '<p class="small muted">Pasting it here stores it in this browser so you can try it ' +
+      'immediately. To make it permanent and available on your phone, put the same id in ' +
+      '<code>site/sandbox/config.js</code> and commit that.</p></section>';
+
+    document.getElementById('go').onclick = function () {
+      var got = extractId(document.getElementById('idin').value);
+      if (!got) {
+        document.getElementById('fb').innerHTML =
+          '<div class="fb no"><b>That does not look like an embed id</b>It should be a ' +
+          'run of letters and numbers, or the whole snippet containing ' +
+          '<code>/embed/v1/&lt;id&gt;</code>.</div>';
+        return;
+      }
+      LAB.store.update(function (st) {
+        if (!st.sandbox) { st.sandbox = {}; }
+        st.sandbox.jdoodleId = got;
+      });
+      renderSetup();
+    };
+  }
+
+  renderSetup();
 })();
 </script>
 </body>

@@ -171,22 +171,21 @@ docs/                        cheat sheet and mental model per module
     returns in 10 days, otherwise 3.
 - The session finish screen offers **exactly one** next action. Do not turn it into
   a menu; a menu is where an ADHD session dies.
-- **`jrun.js` is a real tokeniser, parser and tree-walking interpreter** for a Java
-  teaching subset, running on-device. There is no JVM in a browser and Pages is
-  static, so actually running Java would mean uploading his code to a third party.
-  Do not add that without asking him first.
-  - 21 semantic assertions are verified, including the ones that are easy to get
-    wrong: `7/2` is 3, `4.0/2` prints `2.0`, `double d = 7/2` is `3.0`,
-    `i /= 2` stays an int, `"" + 1 + 2` is `12` but `1 + 2 + "x"` is `3x`.
-  - **`==` between two Strings is deliberately REFUSED** with an explanation.
-    Strings are JS primitives here, so `==` would compare contents and report
-    `true` where real Java says `false`. Shipping that would teach the opposite of
-    lesson 1.6. Never "fix" this by making it return a value.
-  - StackOverflowError trips at **400** interpreted frames, not higher: each Java
-    frame costs about a dozen JS frames and at 900 the engine blew its own stack
-    first and produced a confusing internal error.
-  - The autocomplete is a **bar under the editor**, not a popup at the caret, because
-    a caret popup fights the on-screen keyboard on a phone.
+- **The sandbox is a JDoodle embed**, as of 2026-08-11. It replaced a hand-written
+  Java interpreter (`jrun.js`) and syntax-highlighting editor (`jedit.js`), about
+  1,850 lines, which Akash asked to remove in favour of a real compiler. Both are in
+  git history if ever wanted back. Do not rebuild them without being asked.
+  - His embed id lives in `site/sandbox/config.js`, **committed on purpose**: an id
+    kept in localStorage only works in one browser and would not reach his phone.
+    It is not a secret, it only names the embed.
+  - The markup is JDoodle's documented pym pattern: a `div[data-pym-src]` followed
+    by `https://www.jdoodle.com/assets/jdoodle-pym.min.js`. The script is injected
+    **after** the div exists, because it scans the page when it loads. Verified
+    working: pym rewrites the div's `data-pym-src` to add its own `?id=pym-...` and
+    creates the iframe.
+  - **The sandbox page now requires internet and sends his code to JDoodle.** It is
+    the only page here that depends on a third party. Every other page still works
+    offline and that must stay true.
 - Any button containing a nested `<span>` must resolve its click target with
   `closest('button')`. Reading `ev.target.getAttribute` breaks silently when the
   span is clicked, which shipped once already.
