@@ -171,7 +171,16 @@ docs/                        cheat sheet and mental model per module
     returns in 10 days, otherwise 3.
 - The session finish screen offers **exactly one** next action. Do not turn it into
   a menu; a menu is where an ADHD session dies.
-- **The sandbox is a JDoodle embed**, as of 2026-08-11. It replaced a hand-written
+- **The site is modules-only as of 2026-08-11.** Akash removed the sandbox, the
+  glossary page and the method page. The nav is now exactly three entries: Modules,
+  Rebuild, Drills, and the last two are the PRACTICE for the modules rather than
+  separate destinations. Do not add top-level tabs.
+  - The glossary's 93 terms were **not** thrown away: they became
+    `site/decks/glossary.js`, deck code `GL`, so they go through the scheduler and
+    have to be produced rather than looked up. 602 cards across 19 decks now.
+  - The JDoodle sandbox, the hand-written interpreter and the editor are all gone.
+    Everything below about them is history, kept so the reasoning is not relearned.
+- **Was the sandbox a JDoodle embed**, as of 2026-08-11, now removed. It replaced a hand-written
   Java interpreter (`jrun.js`) and syntax-highlighting editor (`jedit.js`), about
   1,850 lines, which Akash asked to remove in favour of a real compiler. Both are in
   git history if ever wanted back. Do not rebuild them without being asked.
