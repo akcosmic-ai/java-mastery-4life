@@ -43,10 +43,15 @@
     <label class="block" for="q">Search the text and tags</label>
     <input type="text" id="q" placeholder="try: erasure, hashCode, transaction, index">
     <div class="row">
-      <button class="primary" id="drilldue">Drill the due ones</button>
-      <button id="drillall">Drill everything in this set</button>
+      <button class="primary" id="drilldue">Review the due ones</button>
+      <button id="drillnew">Learn new ones</button>
+      <button id="drillall">Drill the whole set anyway</button>
     </div>
     <p class="small muted" id="setsize"></p>
+    <p class="small muted">"Learn new ones" respects your daily cap, easiest first, so
+    you meet a handful at a time rather than all of them at once. "The whole set
+    anyway" ignores every limit, which is useful the night before an interview and
+    a poor way to learn on a Tuesday.</p>
   </section>
 
   <div id="session"></div>
@@ -128,15 +133,33 @@
     return out;
   }
 
+  /* Cards you have MET BEFORE and that are due again. Unseen cards are not "due":
+     calling them due is what produced a 182-card wall on day one. */
   function dueOnly(cards) {
     var s = LAB.store.read();
     var today = LAB.store.today();
     var out = [];
     for (var i = 0; i < cards.length; i++) {
       var st = s.cards[cards[i].id];
-      if (!st || LAB.store.compareDays(st.due, today) <= 0) { out.push(cards[i]); }
+      if (st && st.last && LAB.store.compareDays(st.due, today) <= 0) { out.push(cards[i]); }
     }
     return out;
+  }
+
+  /* Unseen cards, easiest first, capped by what is left of today's allowance. */
+  function newOnes(cards) {
+    var s = LAB.store.read();
+    var today = LAB.store.today();
+    var out = [];
+    for (var i = 0; i < cards.length; i++) {
+      var st = s.cards[cards[i].id];
+      if (st && st.last) { continue; }
+      if (st && LAB.store.compareDays(st.due, today) > 0) { continue; }
+      out.push(cards[i]);
+    }
+    out.sort(function (a, b) { return (a.diff || 2) - (b.diff || 2); });
+    var left = LAB.srs.remainingNewToday();
+    return out.slice(0, left === Number.MAX_SAFE_INTEGER ? out.length : left);
   }
 
   /* ---------- stats ---------- */
@@ -228,16 +251,24 @@
                 return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>'
             : '');
 
+        // The buttons say what they will really do, in days, worked out from
+        // this card's own history. Four abstract words are not a decision.
+        var d = LAB.srs.previewDays(c.id);
+        var g = function (q, label) {
+          var when = d[q] === 1 ? 'tomorrow' : 'in ' + d[q] + ' days';
+          return '<button data-act="g" data-q="' + q + '"' + (q === 4 ? ' class="primary"' : '') +
+                 '>' + label + '<br><span class="small">' + when + '</span></button>';
+        };
         document.getElementById('ctl').innerHTML =
-          '<button data-act="g" data-q="1">Missed it</button>' +
-          '<button data-act="g" data-q="3">Hard</button>' +
-          '<button data-act="g" data-q="4">Good</button>' +
-          '<button data-act="g" data-q="5">Easy</button>';
+          g(1, 'Missed it') + g(3, 'Hard') + g(4, 'Good') + g(5, 'Easy');
 
         var btns = document.querySelectorAll('#ctl [data-act="g"]');
         for (var b = 0; b < btns.length; b++) {
           btns[b].onclick = function (ev) {
-            LAB.srs.review(c.id, Number(ev.target.getAttribute('data-q')));
+            // The button contains a nested span, so the click target may be the
+            // span rather than the button. Walk up, or data-q comes back null.
+            var btn = ev.target.closest ? ev.target.closest('button') : ev.currentTarget;
+            LAB.srs.review(c.id, Number(btn.getAttribute('data-q')));
             graded++;
             i++;
             draw();
@@ -261,8 +292,9 @@
   function renderList() {
     var cards = filtered();
     document.getElementById('setsize').textContent =
-      cards.length + ' question' + (cards.length === 1 ? '' : 's') + ' in this set, ' +
-      dueOnly(cards).length + ' of them due now.';
+      cards.length + ' question' + (cards.length === 1 ? '' : 's') + ' in this set. ' +
+      dueOnly(cards).length + ' due for review, ' + newOnes(cards).length +
+      ' new available today out of ' + LAB.srs.remainingNewToday() + ' allowed.';
 
     if (!cards.length) {
       document.getElementById('list').innerHTML =
@@ -309,10 +341,13 @@
   elQ.oninput = renderList;
 
   document.getElementById('drilldue').onclick = function () {
-    startSession(dueOnly(filtered()), 'due only');
+    startSession(dueOnly(filtered()), 'due for review');
+  };
+  document.getElementById('drillnew').onclick = function () {
+    startSession(newOnes(filtered()), 'new, easiest first');
   };
   document.getElementById('drillall').onclick = function () {
-    startSession(filtered(), 'whole set');
+    startSession(filtered(), 'whole set, no limits');
   };
 })();
 </script>

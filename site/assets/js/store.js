@@ -26,7 +26,16 @@ window.LAB = window.LAB || {};
       quiz: {},             // lessonId -> { runs, best }
       confidenceLog: [],    // [{ day, lesson, value }]
       days: {},             // 'YYYY-MM-DD' -> true, for the streak
-      leetcode: {}          // problem slug -> { status, at }
+      leetcode: {},         // problem slug -> { status, at }
+
+      // How many BRAND NEW cards to introduce per day. This is the single most
+      // important number in the whole system. Without a cap, every card is due
+      // on day one, which is how a review queue becomes something you avoid.
+      settings: { newPerDay: 8 },
+
+      // 'YYYY-MM-DD' -> how many new cards were introduced that day, so the cap
+      // survives a page reload.
+      intro: {}
     };
   }
 
@@ -125,6 +134,20 @@ window.LAB = window.LAB || {};
     write(blank());
   }
 
+  /** Read a setting, or write it when a value is passed. */
+  function setting(key, value) {
+    if (value === undefined) {
+      var s = read();
+      var def = blank().settings;
+      return s.settings && s.settings[key] !== undefined ? s.settings[key] : def[key];
+    }
+    return update(function (s) {
+      if (!s.settings) { s.settings = blank().settings; }
+      s.settings[key] = value;
+      return value;
+    });
+  }
+
   LAB.store = {
     read: read,
     write: write,
@@ -135,6 +158,7 @@ window.LAB = window.LAB || {};
     exportJson: exportJson,
     importJson: importJson,
     reset: reset,
+    setting: setting,
     get persistent() { return persistent; }
   };
 })();

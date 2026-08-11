@@ -141,6 +141,20 @@ docs/                        cheat sheet and mental model per module
   Concurrency 12, SQL 45. With Module 01's 24 that is **206 cards in one
   scheduler**. Verified in Chrome that the queue interleaves correctly, rotating
   `01, JC, SP, CO, SQ` rather than blocking by subject.
+- **The review system was rebuilt on 2026-08-11** because the first version was
+  genuinely bad: all 206 cards were due on day one and 92% of the bank is
+  difficulty 2 or 3 (only 15 of 182 are difficulty 1). Four changes, all verified:
+  a daily cap on NEW cards only (default 8, reviews never capped); new cards
+  ordered easiest-first and interleaved within each difficulty band; a Learn mode
+  that shows a never-seen card WITH its answer and does not grade it; and a
+  penalty-free postpone. Day one is now 8 cards and about 4 minutes.
+- Grade buttons show real days computed live via `LAB.srs.previewDays`. Textbook
+  SM-2 makes Hard/Good/Easy all land on the same date for the first few showings,
+  so a grade factor (0.6 / 1.0 / 1.4) is applied immediately. Verified showings
+  now read 4/6/8, then 9/15/21, then 23/38/53 days. Intervals cap at 365 days.
+- Any button containing a nested `<span>` must resolve its click target with
+  `closest('button')`. Reading `ev.target.getAttribute` breaks silently when the
+  span is clicked, which shipped once already.
 - Bank cards set `raw: true` because their `q/a/why/think` contain deliberate
   first-party HTML. 36 of them have `<code>` in the answer; verified these render
   as real elements, not escaped brackets. Never set `raw` on outside input.
