@@ -31,11 +31,7 @@
     <select id="example" aria-label="Load an example"></select>
   </div>
 
-  <div class="editorwrap">
-    <div class="gutter" id="gutter">1</div>
-    <textarea id="code" spellcheck="false" autocapitalize="off" autocorrect="off"
-      autocomplete="off" translate="no" aria-label="Java source code"></textarea>
-  </div>
+  <div id="editor"></div>
 
   <div id="ac" class="acbar"></div>
 
@@ -94,6 +90,30 @@
     <div id="laptop"></div>
   </section>
 
+  <section class="card">
+    <h2>When you want a real compiler</h2>
+    <p><a href="https://reportmill.com/SnapCode/" target="_blank" rel="noopener">SnapCode</a>
+    is a genuine Java IDE that runs in a browser: it compiles and executes real Java
+    using CheerpJ, a Java virtual machine compiled to WebAssembly. It is free and aimed
+    at education, and it is impressive.</p>
+
+    <p>It is deliberately <b>linked, not embedded</b> here, for three reasons worth
+    knowing:</p>
+    <ul class="small">
+      <li>It loads from <code>reportmill.com</code> plus the CheerpJ runtime, so this
+      page would stop working offline and would depend on someone else's server.</li>
+      <li>That runtime is a Java VM as WebAssembly, which is tens of megabytes. You
+      read this on a phone.</li>
+      <li>Its interface is drawn to a canvas rather than using real form controls, and
+      there is no documented touch or mobile support.</li>
+    </ul>
+
+    <p class="small muted">So: this sandbox for the everyday case on your phone, SnapCode
+    or your laptop when you want the actual compiler and its actual error messages.
+    If you would rather I embed it anyway, say so and I will, with the tradeoffs above
+    made obvious on the page.</p>
+  </section>
+
   <footer class="bottom">
     <p>Your code is saved in this browser as you type, so closing the tab does not lose it.</p>
   </footer>
@@ -101,7 +121,12 @@
 </div>
 
 <style>
-  .editorwrap {
+  /* THE TWO LAYERS MUST MATCH EXACTLY.
+     Font, size, line-height, padding, tab-size and white-space are declared once
+     in a shared rule below and inherited by both the highlighted <pre> and the
+     <textarea> over it. Change one without the other and the colours drift off
+     the characters, which is the only real failure mode of this technique. */
+  .jedit {
     display: flex;
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -109,35 +134,78 @@
     overflow: hidden;
     margin: .6rem 0 0;
   }
-  .gutter {
-    flex: 0 0 2.4rem;
-    padding: .7rem .4rem .7rem 0;
+  .jedit-gutter {
+    flex: 0 0 2.6rem;
+    padding: .7rem .45rem .7rem 0;
     text-align: right;
-    font-family: ui-monospace, Menlo, Consolas, monospace;
-    font-size: .8rem;
-    line-height: 1.55;
     color: var(--muted);
     background: var(--panel-2);
     user-select: none;
-    white-space: pre;
     overflow: hidden;
   }
-  #code {
-    flex: 1 1 auto;
-    min-height: 20rem;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    padding: .7rem;
-    font-family: ui-monospace, Menlo, Consolas, monospace;
+  .jedit-scroll { position: relative; flex: 1 1 auto; min-width: 0; }
+
+  .jedit-gutter,
+  .jedit-hl,
+  .jedit-input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     font-size: .82rem;
     line-height: 1.55;
-    resize: vertical;
     white-space: pre;
-    overflow-x: auto;
     tab-size: 4;
+    -moz-tab-size: 4;
+    letter-spacing: 0;
   }
-  #code:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .jedit-hl,
+  .jedit-input {
+    margin: 0;
+    padding: .7rem;
+    border: 0;
+    box-sizing: border-box;
+    width: 100%;
+    overflow: auto;
+    background: transparent;
+  }
+
+  .jedit-hl {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 0;
+  }
+
+  /* Transparent text, visible caret. The user types here and reads the layer below. */
+  .jedit-input {
+    position: relative;
+    display: block;
+    color: transparent;
+    caret-color: var(--accent);
+    resize: none;
+    min-height: 16rem;
+    -webkit-text-fill-color: transparent;
+  }
+  .jedit-input::selection { background: var(--accent-dim); }
+  .jedit-input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .t-kw  { color: #c792ea; font-weight: 600; }
+  .t-ty  { color: #7fd1e0; }
+  .t-str { color: #a5d6a7; }
+  .t-com { color: var(--muted); font-style: italic; }
+  .t-num { color: #f0c674; }
+  .t-lit { color: #f2777a; }
+  .t-ann { color: #f0a674; }
+  .t-fn  { color: #82aaff; }
+
+  @media (prefers-color-scheme: light) {
+    .t-kw  { color: #8b1a9c; }
+    .t-ty  { color: #0b6b7a; }
+    .t-str { color: #106b28; }
+    .t-num { color: #8a5a00; }
+    .t-lit { color: #a3111a; }
+    .t-ann { color: #8a4b00; }
+    .t-fn  { color: #1a4fbf; }
+  }
 
   .acbar {
     display: flex;
@@ -161,6 +229,7 @@
 </style>
 
 <script src="../assets/js/store.js"></script>
+<script src="../assets/js/jedit.js"></script>
 <script src="../assets/js/jrun.js"></script>
 <script src="data/examples.js"></script>
 <script>
@@ -170,10 +239,14 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   };
 
-  var ta = document.getElementById('code');
-  var gutter = document.getElementById('gutter');
   var outEl = document.getElementById('out');
   var acEl = document.getElementById('ac');
+
+  var ed = LAB.jedit.mount(document.getElementById('editor'), {
+    minLines: 16,
+    onChange: function () { renderAc(); save(ta.value); }
+  });
+  var ta = ed.textarea;
 
   var TEMPLATE = window.LAB_EXAMPLES[0].code;
 
@@ -188,16 +261,6 @@
       if (!s.sandbox) { s.sandbox = {}; }
       s.sandbox.code = code;
     });
-  }
-
-  /* ---------- gutter ---------- */
-
-  function syncGutter() {
-    var n = ta.value.split('\n').length;
-    var g = [];
-    for (var i = 1; i <= n; i++) { g.push(i); }
-    gutter.textContent = g.join('\n');
-    gutter.scrollTop = ta.scrollTop;
   }
 
   /* ---------- autocomplete ----------
@@ -336,8 +399,10 @@
     LAB.store.update(function (s) { s.days[LAB.store.today()] = true; });
   }
 
+  /* Called after WE change the value programmatically. The editor's own input
+     listener does not fire for that, so the highlight has to be refreshed here. */
   function changed() {
-    syncGutter();
+    ed.refresh();
     renderAc();
     save(ta.value);
   }
@@ -345,16 +410,14 @@
   /* ---------- wire up ---------- */
 
   ta.value = load();
-  syncGutter();
+  ed.refresh();
   renderAc();
   renderSnips();
 
-  ta.addEventListener('input', changed);
   ta.addEventListener('click', renderAc);
   ta.addEventListener('keyup', function (e) {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') { renderAc(); }
   });
-  ta.addEventListener('scroll', function () { gutter.scrollTop = ta.scrollTop; });
 
   ta.addEventListener('keydown', function (e) {
     // Tab must indent rather than leave the editor.
