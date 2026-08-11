@@ -59,10 +59,26 @@ mvn -pl 01-java-foundations test -Dtest=Lesson11GreeterTest
 The site is plain HTML, CSS and JavaScript, styled to be readable on a small
 screen. Two ways to get it on a phone:
 
-- **GitHub Pages** (recommended). In the repo settings on GitHub, turn Pages on
-  for the `main` branch, root folder. Your guide is then at
-  `https://akcosmic-ai.github.io/java-mastery-4life/site/`, readable anywhere.
+- **GitHub Pages** (recommended, and the only option that works on a phone).
+  This has to be switched on once, by hand, by the repo owner. It takes about
+  thirty seconds:
+
+  1. Go to <https://github.com/akcosmic-ai/java-mastery-4life/settings/pages>
+  2. Under **Build and deployment**, set **Source** to `Deploy from a branch`
+  3. Set **Branch** to `main` and the folder to `/ (root)`, then **Save**
+  4. Wait one to two minutes for the first build
+
+  Then both of these work, from any device:
+
+  - <https://akcosmic-ai.github.io/java-mastery-4life/> (redirects to the guide)
+  - <https://akcosmic-ai.github.io/java-mastery-4life/site/> (the guide directly)
+
+  Use the Pages URL as your **phone and iPad** copy. It is also the more reliable
+  place to store progress, because some browsers refuse to save anything for a
+  page opened as a local file.
+
 - **Locally**, by opening `site/index.html` from the filesystem on your laptop.
+  Fine for a desktop browser, no good on a phone.
 
 One honest limitation: your progress, confidence ratings and flashcard schedule
 live in that browser's own storage. They do **not** sync between your phone and
