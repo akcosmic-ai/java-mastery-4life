@@ -1,4 +1,4 @@
-/* parsons/data/problems.js - Parsons problems.
+﻿/* parsons/data/problems.js - Parsons problems.
  *
  * WHAT A PARSONS PROBLEM IS
  * You are given the lines of a correct solution, scrambled, plus a few lines that
@@ -197,7 +197,7 @@ window.LAB_PARSONS = [
     id: 'pa-twosum',
     kind: 'code',
     title: 'Two Sum, one pass',
-    tags: ['hash map', 'leetcode', 'arrays'],
+    tags: ['hash map', 'algorithms', 'arrays'],
     diff: 2,
     prompt: 'Assemble the one-pass Two Sum. The key insight: check the map BEFORE you add the current number.',
     lines: [
@@ -226,7 +226,7 @@ window.LAB_PARSONS = [
     id: 'pa-binarysearch',
     kind: 'code',
     title: 'Binary search without the overflow',
-    tags: ['binary search', 'leetcode', 'boundaries'],
+    tags: ['binary search', 'algorithms', 'boundaries'],
     diff: 3,
     prompt: 'Assemble an iterative binary search returning the index, or -1. Get the mid calculation and the loop condition right.',
     lines: [
@@ -260,7 +260,7 @@ window.LAB_PARSONS = [
     id: 'pa-reverse-list',
     kind: 'code',
     title: 'Reverse a linked list',
-    tags: ['linked list', 'leetcode', 'references'],
+    tags: ['linked list', 'algorithms', 'references'],
     diff: 3,
     prompt: 'Assemble the iterative reversal. Three pointers, and the order of the four lines inside the loop is the whole problem.',
     lines: [

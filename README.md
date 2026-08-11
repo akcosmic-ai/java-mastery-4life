@@ -30,24 +30,28 @@ attention on "what am I supposed to do here" and spend it on the actual Java.
 ## What is in here
 
 ```
-site/         the interactive guide. Open it in a browser. No install, no build step.
-site/drills/  182 questions on Java, Spring, concurrency and SQL
-site/leetcode/ 100 problems in 18 patterns
-code/         the real runnable Java. Every exercise is a failing test you make pass.
-docs/         one cheat sheet and one mental model per module.
-PROGRESS.md   your checklist and what is due for review.
-SETUP.md      how to install the two things you need, if you have nothing.
-CLAUDE.md     instructions for the AI that builds the next module.
+site/          the interactive guide. Open it in a browser. No install, no build step.
+site/sandbox/  write Java and run it, on your phone, offline
+site/parsons/  rebuild scrambled code. The drill that trains writing from scratch.
+site/drills/   485 questions on Java, Spring, concurrency, SQL and interviews
+site/glossary/ 93 terms, reading mode and recall mode
+code/          the real runnable Java. Every exercise is a failing test you make pass.
+docs/          one cheat sheet and one mental model per module.
+PROGRESS.md    your checklist and what is due for review.
+CLAUDE.md      instructions for the AI that builds the next module.
 ```
 
-**Two things you can do today, before any more modules exist:**
+**The nine modules are the spine.** Everything else exists to serve them: the cards
+come from the lessons, the rebuilds practise their code, and the sandbox is where you
+try things out.
 
-- **Drills.** 182 questions, each with the short answer, the mechanism behind it,
-  and the habit to carry into the next question. Filter by topic, section or
-  difficulty and drill a set. They share one review schedule with the lessons.
-- **LeetCode 100.** The pattern map and a tracker.
+**Three things you can do today, before any more modules exist:**
 
-Both are already useful on their own, so waiting for module 02 does not block you.
+- **Sandbox.** Write Java, press Run. It works on a phone and nothing leaves your device.
+- **Rebuild.** 15 scrambled solutions to reassemble, each with trap lines.
+- **Drills.** 485 questions, each with the answer, the mechanism, and the habit.
+
+LeetCode lives in the separate `java-fundamentals` repo and deliberately not here.
 
 ## Start in the next two minutes
 
@@ -106,7 +110,7 @@ laptop**, and keep the laptop as the copy of record for progress.
 | 1-6 | Module 01, one lesson a day. Java foundations. |
 | 7 | No new material. Clear the review queue, retake one quiz cold. |
 | 8-14 | Module 02, collections and generics. |
-| 15+ | Continue in order. Modules 03-04 add two LeetCode problems per session. |
+| 15+ | Continue in order. Add one rebuild per session once you have a few done. |
 
 Each day: review queue first (5 min), then one new lesson (15 min). If you only
 have five minutes, do the review and skip the lesson. Reversing that order is how
@@ -128,7 +132,6 @@ schedule catches up. Come back.
 | 07 | Spring Data JPA | Not built yet |
 | 08 | Spring Security | Not built yet |
 | 09 | Capstone: mini access gateway | Not built yet |
-| 10 | LeetCode 100 | Catalog browsable, solutions land with module 10 |
 
 Modules 01 to 04 compile on **Java 11**, which you already have. Modules 05 to 09
 need **Java 17** because Spring Boot 3 requires it. You do not need Java 17 until

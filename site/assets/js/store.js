@@ -26,7 +26,6 @@ window.LAB = window.LAB || {};
       quiz: {},             // lessonId -> { runs, best }
       confidenceLog: [],    // [{ day, lesson, value }]
       days: {},             // 'YYYY-MM-DD' -> true, for the streak
-      leetcode: {},         // problem slug -> { status, at }
       parsons: {},          // parsons id -> { state, attempts, due, firstTry }
 
       // How many BRAND NEW cards to introduce per day. This is the single most

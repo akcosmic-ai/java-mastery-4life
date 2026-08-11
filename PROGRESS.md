@@ -88,10 +88,27 @@ short answer, the mechanism, and the habit for next time. The `why` and the
 `next time` are the parts that make a card pay off on a question it was not
 written for, so do not skip past them to the answer.
 
-## Module 10: LeetCode 100
+## Rebuild the code: 15 problems, available now
 
-Catalog is browsable at `site/leetcode/index.html`. Per-problem hints and
-solutions arrive with module 10. Track solved problems there, not here.
+At `site/parsons/index.html`. Scrambled solutions to reassemble, with trap lines.
+This is the drill that trains writing from scratch. Solve first try and it returns
+in 10 days, otherwise 3.
+
+| Kind | Count |
+|---|---|
+| Reorder real Java lines | 11 |
+| Reorder the steps of a flow | 4 |
+
+## Sandbox: write Java and run it
+
+At `site/sandbox/index.html`. Works on a phone, works offline, nothing leaves your
+device. It runs a teaching subset, and the page is explicit about which parts of
+Java it does and does not cover.
+
+## LeetCode
+
+Deliberately **not** in this repo. It lives in the separate `java-fundamentals`
+repo, which already has a Blind-75 tracker.
 
 ---
 

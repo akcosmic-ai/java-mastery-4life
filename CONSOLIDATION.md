@@ -63,7 +63,7 @@ that can tell you that you are wrong.
 | `snotp-game` | `09-java-foundations`, 15 lessons | pending, becomes module 02 material |
 | `snotp-game` | `10-spring-foundations`, 12 lessons | pending, becomes modules 05 to 08 |
 | `snotp-game` | `13-dsa-foundations`, 14 lessons | pending, becomes modules 03 and 04 |
-| `snotp-game` | `14-leetcode-100`, 109 problems | pending, becomes the rebuilt LeetCode pages |
+| `snotp-game` | `14-leetcode-100`, 109 problems | **not coming here.** LeetCode stays in `java-fundamentals` |
 | Code Companion | System Design and career content | pending, becomes a later module |
 
 Every import is scanned for employer, client, vendor and internal-schema terms

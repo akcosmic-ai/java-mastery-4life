@@ -28,6 +28,5 @@ window.LAB_CURRICULUM = [
   { id: '06', title: 'Spring Boot and REST', state: 'todo', blurb: 'Controllers, DTOs, JSON, status codes, controller to service to repository.', why: 'The exact shape of the v02 services you support.', lessons: [] },
   { id: '07', title: 'Spring Data JPA', state: 'todo', blurb: 'Entities, repositories, relationships, queries, the persistence lifecycle.', why: 'Users, organizations and credentials are all JPA entities somewhere.', lessons: [] },
   { id: '08', title: 'Spring Security', state: 'todo', blurb: 'Authentication versus authorization, the filter chain, roles, protecting endpoints.', why: 'This is your day job, from the inside.', lessons: [] },
-  { id: '09', title: 'Capstone: mini access gateway', state: 'todo', blurb: 'Organizations, users, roles, application grants, audit log. Built step by step.', why: 'Assembling a whole system is how "how do the pieces fit" finally clicks.', lessons: [] },
-  { id: '10', title: 'LeetCode 100', state: 'catalog', blurb: '100 problems in 18 patterns. Catalog is browsable now, worked solutions land with this module.', why: 'Interviews, and the pattern recognition that makes new problems feel familiar.', lessons: [] }
+  { id: '09', title: 'Capstone: mini access gateway', state: 'todo', blurb: 'Organizations, users, roles, application grants, audit log. Built step by step.', why: 'Assembling a whole system is how "how do the pieces fit" finally clicks.', lessons: [] }
 ];

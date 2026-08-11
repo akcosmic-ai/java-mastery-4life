@@ -87,7 +87,8 @@ site/drills/index.html       browse and drill the banks, filtered
 site/parsons/                rebuild-the-code drills, data + page
 site/assets/js/parsons.js    the reassemble engine, tap to move
 site/glossary/               93 terms, reading mode and recall mode
-site/leetcode/               catalog page and its data
+site/sandbox/                the Java sandbox: editor, examples
+site/assets/js/jrun.js       the Java-subset interpreter
 code/pom.xml                 Maven parent, pinned plugin versions
 code/<mm>-<name>/            one Maven module per curriculum module
 docs/                        cheat sheet and mental model per module
@@ -170,6 +171,22 @@ docs/                        cheat sheet and mental model per module
     returns in 10 days, otherwise 3.
 - The session finish screen offers **exactly one** next action. Do not turn it into
   a menu; a menu is where an ADHD session dies.
+- **`jrun.js` is a real tokeniser, parser and tree-walking interpreter** for a Java
+  teaching subset, running on-device. There is no JVM in a browser and Pages is
+  static, so actually running Java would mean uploading his code to a third party.
+  Do not add that without asking him first.
+  - 21 semantic assertions are verified, including the ones that are easy to get
+    wrong: `7/2` is 3, `4.0/2` prints `2.0`, `double d = 7/2` is `3.0`,
+    `i /= 2` stays an int, `"" + 1 + 2` is `12` but `1 + 2 + "x"` is `3x`.
+  - **`==` between two Strings is deliberately REFUSED** with an explanation.
+    Strings are JS primitives here, so `==` would compare contents and report
+    `true` where real Java says `false`. Shipping that would teach the opposite of
+    lesson 1.6. Never "fix" this by making it return a value.
+  - StackOverflowError trips at **400** interpreted frames, not higher: each Java
+    frame costs about a dozen JS frames and at 900 the engine blew its own stack
+    first and produced a confusing internal error.
+  - The autocomplete is a **bar under the editor**, not a popup at the caret, because
+    a caret popup fights the on-screen keyboard on a phone.
 - Any button containing a nested `<span>` must resolve its click target with
   `closest('button')`. Reading `ev.target.getAttribute` breaks silently when the
   span is clicked, which shipped once already.
@@ -197,7 +214,11 @@ docs/                        cheat sheet and mental model per module
 | 07 | Spring Data JPA | Not started |
 | 08 | Spring Security | Not started |
 | 09 | Capstone: mini access gateway | Not started |
-| 10 | LeetCode 100 | Catalog only. Hints and solutions outstanding. |
+
+**There is no module 10.** LeetCode was removed from this repo on 2026-08-11 at
+Akash's request: a link plus a checkbox is a bookmark, not a lesson, and he already
+has a Blind-75 tracker in his separate `java-fundamentals` repo. Do not re-add it.
+The nine modules are the spine and everything else on the site serves them.
 
 ## Workflow
 

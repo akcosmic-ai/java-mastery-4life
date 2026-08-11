@@ -30,7 +30,6 @@ LAB.esc = LAB.esc || function (s) {
     renderWarning();
     renderStats();
     renderPlan();
-    renderDrills();
     renderModules();
     renderConfidence();
     wireData();
@@ -192,7 +191,6 @@ LAB.esc = LAB.esc || function (s) {
       var m = el.querySelector('[data-act="more"]');
       if (m) { m.onclick = function () { renderStats(); renderPlan(); }; }
       renderStats();
-      renderDrills();
     }
 
     function draw() {
@@ -302,30 +300,6 @@ LAB.esc = LAB.esc || function (s) {
     draw();
   }
 
-  /* ---------- drills panel ---------- */
-
-  function renderDrills() {
-    var el = document.getElementById('drills');
-    if (!el) { return; }
-    if (!LAB.bank) { el.style.display = 'none'; return; }
-
-    var c = LAB.bank.counts();
-    var rows = '';
-    for (var t in c.byTopic) {
-      if (!Object.prototype.hasOwnProperty.call(c.byTopic, t)) { continue; }
-      rows += '<tr><td>' + esc(t) + '</td><td>' + c.byTopic[t].seen + ' of ' +
-              c.byTopic[t].total + '</td></tr>';
-    }
-
-    el.innerHTML =
-      '<h2>Drills</h2>' +
-      '<p>' + c.total + ' questions on Java, Spring, concurrency and SQL. Each one gives ' +
-      'you the answer, the mechanism behind it, and the habit to carry forward. They feed ' +
-      'the same schedule as the lessons, a few new ones a day.</p>' +
-      '<table><tr><th>Topic</th><th>Met at least once</th></tr>' + rows + '</table>' +
-      '<div class="row"><a class="btn primary" href="drills/index.html">Open the drills</a></div>';
-  }
-
   /* ---------- module map ---------- */
 
   function renderModules() {
@@ -338,9 +312,8 @@ LAB.esc = LAB.esc || function (s) {
       var pill = 'soon';
       var pillClass = '';
       if (m.state === 'ready') { pill = p.done === p.total && p.total ? 'done' : 'ready'; pillClass = pill; }
-      else if (m.state === 'catalog') { pill = 'browse'; }
 
-      var href = m.lessons.length ? m.lessons[0].href : (m.id === '10' ? 'leetcode/index.html' : null);
+      var href = m.lessons.length ? m.lessons[0].href : null;
 
       html += (href ? '<a class="modrow" href="' + esc(href) + '">' : '<div class="modrow">');
       html += '<span class="num">' + esc(m.id) + '</span><span class="body">' +

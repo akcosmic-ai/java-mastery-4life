@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sandbox - Java Mastery Lab</title>
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<div class="wrap wide">
+
+  <header class="top">
+    <a class="brand" href="../index.html">Java Mastery Lab</a>
+    <nav>
+      <a href="../index.html">Modules</a>
+      <a class="active" href="../sandbox/index.html">Sandbox</a>
+      <a href="../parsons/index.html">Rebuild</a>
+      <a href="../drills/index.html">Drills</a>
+      <a href="../glossary/index.html">Glossary</a>
+      <a href="../method.html">The method</a>
+    </nav>
+  </header>
+
+  <h1>Sandbox</h1>
+  <p class="muted">Write Java, press Run, see what happens. Works on your phone, works
+  offline, and your code never leaves this device.</p>
+
+  <div class="row">
+    <button class="primary" id="run">Run</button>
+    <button id="reset">Reset to the template</button>
+    <select id="example" aria-label="Load an example"></select>
+  </div>
+
+  <div class="editorwrap">
+    <div class="gutter" id="gutter">1</div>
+    <textarea id="code" spellcheck="false" autocapitalize="off" autocorrect="off"
+      autocomplete="off" translate="no" aria-label="Java source code"></textarea>
+  </div>
+
+  <div id="ac" class="acbar"></div>
+
+  <div class="row" id="snips"></div>
+
+  <h2>Console</h2>
+  <div class="console" id="out">Press Run.</div>
+
+  <section class="card">
+    <h2>What this can and cannot do</h2>
+    <p>Being straight with you, because a tool that pretends is worse than one with
+    limits. There is no JVM inside a browser, and this site is static files with no
+    server, so running <b>real</b> Java would mean uploading your code to somebody
+    else's machine. Instead this is a real tokeniser, parser and interpreter for a
+    teaching subset of Java, running entirely on your device.</p>
+
+    <div class="grid g2">
+      <div>
+        <h3>It runs</h3>
+        <ul class="small">
+          <li><code>int long double boolean String char var</code> and arrays of them</li>
+          <li>if / else if / else, while, for, for-each, break, continue</li>
+          <li>your own methods, with parameters, return values and recursion</li>
+          <li><code>System.out.println / print / printf</code></li>
+          <li><code>Math</code>, <code>Integer</code>, <code>Arrays</code>, <code>Objects</code>, most <code>String</code> methods</li>
+          <li><code>ArrayList</code> and <code>HashMap</code> with the everyday methods</li>
+          <li><code>throw new IllegalArgumentException("...")</code></li>
+        </ul>
+      </div>
+      <div>
+        <h3>It does not run</h3>
+        <ul class="small">
+          <li>your own classes and objects, inheritance, interfaces</li>
+          <li>lambdas and streams</li>
+          <li>try / catch, switch, threads</li>
+          <li>files, network, anything outside this page</li>
+        </ul>
+        <p class="small muted">When you hit a limit it tells you exactly which feature
+        is missing rather than failing mysteriously.</p>
+      </div>
+    </div>
+
+    <h3>Two things it copies faithfully, because they teach something</h3>
+    <ul class="small">
+      <li><b>Integer division truncates.</b> <code>7 / 2</code> is <code>3</code>. Try it.</li>
+      <li><b>Runaway recursion</b> raises StackOverflowError, so you can meet it on purpose. It
+      trips at 400 frames rather than Java's few thousand, because each interpreted frame
+      costs a dozen real ones. The lesson is the same: the pile grew faster than it shrank.</li>
+      <li><b>Comparing two Strings with <code>==</code> is refused</b>, with an explanation.
+      Strings here are JavaScript strings, so <code>==</code> would compare contents and
+      report <code>true</code> where real Java says <code>false</code>. Rather than teach you
+      the opposite of lesson 1.6, it stops and tells you to use <code>.equals()</code>.</li>
+    </ul>
+
+    <div class="row"><button id="forlaptop">Show me how to run this for real on my laptop</button></div>
+    <div id="laptop"></div>
+  </section>
+
+  <footer class="bottom">
+    <p>Your code is saved in this browser as you type, so closing the tab does not lose it.</p>
+  </footer>
+
+</div>
+
+<style>
+  .editorwrap {
+    display: flex;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--code-bg);
+    overflow: hidden;
+    margin: .6rem 0 0;
+  }
+  .gutter {
+    flex: 0 0 2.4rem;
+    padding: .7rem .4rem .7rem 0;
+    text-align: right;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: .8rem;
+    line-height: 1.55;
+    color: var(--muted);
+    background: var(--panel-2);
+    user-select: none;
+    white-space: pre;
+    overflow: hidden;
+  }
+  #code {
+    flex: 1 1 auto;
+    min-height: 20rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: .7rem;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: .82rem;
+    line-height: 1.55;
+    resize: vertical;
+    white-space: pre;
+    overflow-x: auto;
+    tab-size: 4;
+  }
+  #code:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .acbar {
+    display: flex;
+    gap: .35rem;
+    overflow-x: auto;
+    padding: .45rem 0;
+    min-height: 2.6rem;
+  }
+  .acbar button {
+    min-height: 36px;
+    padding: .3rem .55rem;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: .78rem;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+  .acbar .achint { color: var(--muted); font-size: .78rem; align-self: center; }
+  #snips button { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .76rem; min-height: 36px; }
+  #out { min-height: 7rem; margin-bottom: 1rem; }
+  .errline { color: var(--red); }
+</style>
+
+<script src="../assets/js/store.js"></script>
+<script src="../assets/js/jrun.js"></script>
+<script src="data/examples.js"></script>
+<script>
+(function () {
+  var esc = function (s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  };
+
+  var ta = document.getElementById('code');
+  var gutter = document.getElementById('gutter');
+  var outEl = document.getElementById('out');
+  var acEl = document.getElementById('ac');
+
+  var TEMPLATE = window.LAB_EXAMPLES[0].code;
+
+  /* ---------- persistence ---------- */
+
+  function load() {
+    var s = LAB.store.read();
+    return (s.sandbox && s.sandbox.code) || TEMPLATE;
+  }
+  function save(code) {
+    LAB.store.update(function (s) {
+      if (!s.sandbox) { s.sandbox = {}; }
+      s.sandbox.code = code;
+    });
+  }
+
+  /* ---------- gutter ---------- */
+
+  function syncGutter() {
+    var n = ta.value.split('\n').length;
+    var g = [];
+    for (var i = 1; i <= n; i++) { g.push(i); }
+    gutter.textContent = g.join('\n');
+    gutter.scrollTop = ta.scrollTop;
+  }
+
+  /* ---------- autocomplete ----------
+     A bar under the editor rather than a floating popup at the caret. On a phone a
+     floating popup fights the on-screen keyboard and is hard to hit; a fixed row of
+     big buttons is easy. Tapping one inserts it. */
+
+  var MEMBERS = {
+    'System': ['out', 'err'],
+    'System.out': ['println()', 'print()', 'printf()'],
+    'Math': ['abs()', 'max()', 'min()', 'pow()', 'sqrt()', 'floor()', 'ceil()', 'round()', 'random()', 'PI'],
+    'Integer': ['parseInt()', 'valueOf()', 'toString()', 'toBinaryString()', 'MAX_VALUE', 'MIN_VALUE'],
+    'Double': ['parseDouble()'],
+    'String': ['valueOf()'],
+    'Arrays': ['toString()', 'sort()', 'fill()', 'copyOf()', 'asList()'],
+    'Objects': ['equals()', 'hash()', 'requireNonNull()', 'isNull()', 'nonNull()'],
+    'List': ['of()']
+  };
+
+  // Offered after any other `something.` because the sandbox is dynamically typed
+  // and cannot know the receiver's type until it runs.
+  var COMMON = [
+    'length()', 'length', 'isEmpty()', 'charAt()', 'substring()', 'indexOf()',
+    'equals()', 'equalsIgnoreCase()', 'toUpperCase()', 'toLowerCase()', 'trim()',
+    'contains()', 'startsWith()', 'endsWith()', 'replace()', 'split()', 'toCharArray()',
+    'add()', 'get()', 'set()', 'size()', 'remove()',
+    'put()', 'containsKey()', 'getOrDefault()', 'keySet()', 'values()'
+  ];
+
+  var WORDS = [
+    'public', 'private', 'static', 'void', 'int', 'long', 'double', 'boolean', 'String',
+    'char', 'var', 'final', 'return', 'if', 'else', 'for', 'while', 'break', 'continue',
+    'new', 'null', 'true', 'false', 'throw', 'class',
+    'System', 'Math', 'Integer', 'Double', 'Arrays', 'Objects', 'List', 'ArrayList',
+    'Map', 'HashMap', 'IllegalArgumentException'
+  ];
+
+  function context() {
+    var upto = ta.value.slice(0, ta.selectionStart);
+    var m = /([A-Za-z_$][A-Za-z0-9_$]*(?:\s*\.\s*[A-Za-z_$][A-Za-z0-9_$]*)*)\.([A-Za-z_$][A-Za-z0-9_$]*)?$/.exec(upto);
+    if (m) { return { receiver: m[1].replace(/\s+/g, ''), prefix: m[2] || '' }; }
+    var w = /([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(upto);
+    if (w) { return { receiver: null, prefix: w[1] }; }
+    return { receiver: null, prefix: '' };
+  }
+
+  function suggestions() {
+    var c = context();
+    var pool;
+    if (c.receiver !== null) {
+      pool = MEMBERS[c.receiver] || COMMON;
+    } else {
+      if (!c.prefix) { return { list: [], prefix: '' }; }
+      pool = WORDS;
+    }
+    var p = c.prefix.toLowerCase();
+    var hits = pool.filter(function (x) { return x.toLowerCase().indexOf(p) === 0; });
+    if (!hits.length && c.receiver !== null) {
+      hits = COMMON.filter(function (x) { return x.toLowerCase().indexOf(p) === 0; });
+    }
+    return { list: hits.slice(0, 10), prefix: c.prefix };
+  }
+
+  function renderAc() {
+    var s = suggestions();
+    if (!s.list.length) {
+      acEl.innerHTML = '<span class="achint">Suggestions appear here. Try typing ' +
+                       '<code>System.</code> or <code>Math.</code></span>';
+      return;
+    }
+    acEl.innerHTML = s.list.map(function (x) {
+      return '<button data-ins="' + esc(x) + '" data-pre="' + esc(s.prefix) + '">' + esc(x) + '</button>';
+    }).join('');
+    var btns = acEl.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].onclick = function (ev) {
+        var b = ev.target.closest('button');
+        insert(b.getAttribute('data-ins'), b.getAttribute('data-pre'));
+      };
+    }
+  }
+
+  function insert(text, prefix) {
+    var at = ta.selectionStart;
+    var before = ta.value.slice(0, at - prefix.length);
+    var after = ta.value.slice(at);
+    var caretInside = text.slice(-2) === '()';
+    ta.value = before + text + after;
+    var pos = before.length + text.length - (caretInside ? 1 : 0);
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+    changed();
+  }
+
+  /* ---------- snippets, the mobile shortcut ---------- */
+
+  var SNIPS = [
+    ['sout', 'System.out.println();', 2],
+    ['if', 'if () {\n    \n}', 15],
+    ['for', 'for (int i = 0; i < n; i++) {\n    \n}', 0],
+    ['each', 'for (String s : items) {\n    \n}', 0],
+    ['while', 'while () {\n    \n}', 18],
+    ['method', 'static int name(int a) {\n    return a;\n}', 0],
+    ['{ }', '{\n    \n}', 0],
+    ['" "', '""', 1],
+    ['tab', '    ', 0]
+  ];
+
+  function renderSnips() {
+    document.getElementById('snips').innerHTML =
+      '<span class="achint">Insert:&nbsp;</span>' +
+      SNIPS.map(function (s, i) { return '<button data-s="' + i + '">' + esc(s[0]) + '</button>'; }).join('');
+    var b = document.querySelectorAll('#snips [data-s]');
+    for (var i = 0; i < b.length; i++) {
+      b[i].onclick = function (ev) {
+        var s = SNIPS[Number(ev.target.closest('button').getAttribute('data-s'))];
+        var at = ta.selectionStart;
+        ta.value = ta.value.slice(0, at) + s[1] + ta.value.slice(ta.selectionEnd);
+        var pos = at + (s[2] ? s[1].length - s[2] : s[1].length);
+        ta.focus();
+        ta.setSelectionRange(pos, pos);
+        changed();
+      };
+    }
+  }
+
+  /* ---------- run ---------- */
+
+  function run() {
+    var res = LAB.jrun.run(ta.value);
+    var html = '';
+    if (res.output) { html += esc(res.output); }
+    if (res.error) { html += (res.output ? '\n' : '') + '<span class="errline">' + esc(res.error) + '</span>'; }
+    if (!res.output && !res.error) { html += '(ran, printed nothing)'; }
+    outEl.innerHTML = html;
+    LAB.store.update(function (s) { s.days[LAB.store.today()] = true; });
+  }
+
+  function changed() {
+    syncGutter();
+    renderAc();
+    save(ta.value);
+  }
+
+  /* ---------- wire up ---------- */
+
+  ta.value = load();
+  syncGutter();
+  renderAc();
+  renderSnips();
+
+  ta.addEventListener('input', changed);
+  ta.addEventListener('click', renderAc);
+  ta.addEventListener('keyup', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') { renderAc(); }
+  });
+  ta.addEventListener('scroll', function () { gutter.scrollTop = ta.scrollTop; });
+
+  ta.addEventListener('keydown', function (e) {
+    // Tab must indent rather than leave the editor.
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      var at = ta.selectionStart;
+      ta.value = ta.value.slice(0, at) + '    ' + ta.value.slice(ta.selectionEnd);
+      ta.setSelectionRange(at + 4, at + 4);
+      changed();
+      return;
+    }
+    // Ctrl or Cmd with Enter runs, which is the shortcut every IDE has.
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); return; }
+    // Keep the indent of the current line on a new line.
+    if (e.key === 'Enter') {
+      var pos = ta.selectionStart;
+      var lineStart = ta.value.lastIndexOf('\n', pos - 1) + 1;
+      var indentMatch = /^[ \t]*/.exec(ta.value.slice(lineStart, pos));
+      var indent = indentMatch ? indentMatch[0] : '';
+      var extra = /\{\s*$/.test(ta.value.slice(lineStart, pos)) ? '    ' : '';
+      if (indent || extra) {
+        e.preventDefault();
+        var ins = '\n' + indent + extra;
+        ta.value = ta.value.slice(0, pos) + ins + ta.value.slice(ta.selectionEnd);
+        var np = pos + ins.length;
+        ta.setSelectionRange(np, np);
+        changed();
+      }
+    }
+  });
+
+  document.getElementById('run').onclick = run;
+
+  document.getElementById('reset').onclick = function () {
+    ta.value = TEMPLATE;
+    changed();
+    outEl.textContent = 'Press Run.';
+  };
+
+  var sel = document.getElementById('example');
+  sel.innerHTML = '<option value="">Load an example...</option>' +
+    window.LAB_EXAMPLES.map(function (e, i) {
+      return '<option value="' + i + '">' + esc(e.title) + '</option>';
+    }).join('');
+  sel.onchange = function () {
+    if (sel.value === '') { return; }
+    var ex = window.LAB_EXAMPLES[Number(sel.value)];
+    ta.value = ex.code;
+    changed();
+    outEl.innerHTML = '<span class="achint">Loaded "' + esc(ex.title) + '". ' +
+                      esc(ex.note || '') + ' Press Run.</span>';
+    sel.value = '';
+  };
+
+  document.getElementById('forlaptop').onclick = function () {
+    document.getElementById('laptop').innerHTML =
+      '<p class="small">The sandbox runs a subset. For the real thing, with the real ' +
+      'compiler and the real error messages, put your code in the scratch file that is ' +
+      'already in the repo and run it. From the <code>code</code> folder:</p>' +
+      '<pre class="scrollx"><code>' + esc(
+        'mvn -q -pl 01-java-foundations test-compile\n' +
+        'java -cp 01-java-foundations/target/classes lab.foundations.Playground') +
+      '</code></pre>' +
+      '<p class="small muted">Paste your method bodies into <code>Playground.java</code>\'s ' +
+      'main. That is the same two-command loop every exercise in this repo uses.</p>';
+  };
+})();
+</script>
+</body>
+</html>
