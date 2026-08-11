@@ -24,13 +24,46 @@ window.BANK = window.BANK || [];
   // without a wall of text on a phone screen.
   var CODES = {
     'Java Core': 'JC',
-    'Spring': 'SP',
+    'Java': 'JC',
+    'Modern Java': 'MJ',
+    'Collections': 'CL',
     'Concurrency': 'CO',
-    'SQL': 'SQ'
+    'JVM': 'JV',
+    'Spring': 'SP',
+    'Spring Boot': 'SB',
+    'JPA & Hibernate': 'JP',
+    'REST & API': 'RA',
+    'SQL': 'SQ',
+    'SQL & DB': 'SQ',
+    'System Design': 'SD',
+    'System': 'SD',
+    'Architecture': 'SD',
+    'Security & IAM': 'SE',
+    'Security': 'SE',
+    'Identity': 'SE',
+    'Mixed': 'MX',
+    'Career': 'CA',
+    'Future': 'CA'
+  };
+
+  // Several source topics mean the same subject, for example "SQL" and "SQL & DB",
+  // or "Security", "Identity" and "Security & IAM". They share a code so they
+  // become ONE deck, otherwise the dashboard lists the same subject three times
+  // and the interleaver treats them as three separate streams.
+  var TITLES = {
+    JC: 'Java Core', MJ: 'Modern Java', CL: 'Collections', CO: 'Concurrency',
+    JV: 'JVM', SP: 'Spring', SB: 'Spring Boot', JP: 'JPA & Hibernate',
+    RA: 'REST & API', SQ: 'SQL & databases', SD: 'System design & architecture',
+    SE: 'Security & identity', MX: 'Mixed review', CA: 'Career', DS: 'Data structures',
+    CR: 'Craft & practice', DE: 'Deep dive'
   };
 
   function codeFor(topic) {
     return CODES[topic] || topic.slice(0, 2).toUpperCase();
+  }
+
+  function titleFor(code) {
+    return TITLES[code] || code;
   }
 
   function register() {
@@ -41,8 +74,9 @@ window.BANK = window.BANK || [];
 
     for (var i = 0; i < window.BANK.length; i++) {
       var c = window.BANK[i];
-      if (!byTopic[c.topic]) { byTopic[c.topic] = []; order.push(c.topic); }
-      byTopic[c.topic].push({
+      var key = codeFor(c.topic);
+      if (!byTopic[key]) { byTopic[key] = []; order.push(key); }
+      byTopic[key].push({
         id: c.id,
         lesson: c.sub,          // the runner shows this as the "lesson"
         front: c.q,
@@ -61,8 +95,8 @@ window.BANK = window.BANK || [];
 
     for (var j = 0; j < order.length; j++) {
       window.LAB_DECKS.push({
-        module: codeFor(order[j]),
-        title: order[j],
+        module: order[j],
+        title: titleFor(order[j]),
         cards: byTopic[order[j]]
       });
     }
