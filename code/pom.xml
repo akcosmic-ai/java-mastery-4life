@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Parent POM for the Java Mastery Lab.
+
+  A "POM" is Maven's project file. This one is the PARENT: it does not contain
+  code itself, it just lists the child modules and holds settings they all share
+  (Java version, JUnit version) so we set them once instead of once per module.
+
+  Why "packaging=pom": it tells Maven "I am a container, not a jar".
+
+  Java version note: modules 01-04 compile with Java 11 so they run on the JDK
+  you already have. Modules 05-09 (Spring Boot 3) require Java 17 and will be
+  added to <modules> below when you reach them, after you install JDK 17.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>lab</groupId>
+  <artifactId>java-mastery-lab</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+  <name>Java Mastery Lab</name>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <!-- "release 11" means: compile source code AND link against the Java 11 API. -->
+    <maven.compiler.release>11</maven.compiler.release>
+    <junit.version>5.12.2</junit.version>
+    <surefire.version>3.5.6</surefire.version>
+  </properties>
+
+  <modules>
+    <module>01-java-foundations</module>
+  </modules>
+
+  <dependencies>
+    <!--
+      JUnit 5 ("Jupiter") is the testing library. scope=test means it is only on
+      the classpath while running tests, never in shipped code.
+      Every module inherits this, so no module has to repeat it.
+    -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!--
+      Every plugin version below is pinned on purpose. If we leave them unpinned,
+      Maven silently picks whatever default matches its own version, and the same
+      repo then builds differently on two machines. Pinned versions mean your
+      build today and your build in six months are the same build.
+    -->
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.3.1</version>
+      </plugin>
+      <!-- Surefire is the plugin that actually runs the tests during `mvn test`. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>${surefire.version}</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-install-plugin</artifactId>
+        <version>3.1.4</version>
+      </plugin>
+    </plugins>
+  </build>
+
+</project>
